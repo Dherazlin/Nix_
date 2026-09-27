@@ -1,0 +1,57 @@
+# ============================================================
+# Joa — .gitignore
+# ============================================================
+
+# ── Node / Frontend ──────────────────────────────────────────
+node_modules/
+dist/
+build/
+.vite/
+
+# ── Python / Backend ─────────────────────────────────────────
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+*.so
+*.egg
+*.egg-info/
+.eggs/
+.Python
+env/
+venv/
+.venv/
+pip-wheel-metadata/
+*.dist-info/
+
+# ── Environment / Secrets ────────────────────────────────────
+.env
+.env.*
+**/.env
+**/.env.*
+backend/.env
+
+# ── Logs ─────────────────────────────────────────────────────
+*.log
+npm-debug.log*
+yarn-debug.log*
+pnpm-debug.log*
+
+# ── Editor / IDE ─────────────────────────────────────────────
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# ── OS ───────────────────────────────────────────────────────
+.DS_Store
+Thumbs.db
+
+# ── Test / Coverage ──────────────────────────────────────────
+coverage/
+.pytest_cache/
+htmlcov/
+
+# ── Temporary ────────────────────────────────────────────────
+*.tmp
+*.temp

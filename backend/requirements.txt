@@ -1,0 +1,29 @@
+# Joa Backend — Python Dependencies
+#
+# Install:
+#   pip install -r requirements.txt
+#
+# Or with a virtual environment:
+#   python -m venv .venv
+#   .venv\Scripts\activate        # Windows
+#   source .venv/bin/activate     # macOS/Linux
+#   pip install -r requirements.txt
+
+# ── Web Framework ────────────────────────────────────────────
+fastapi==0.115.0
+uvicorn[standard]==0.30.6
+
+# ── Database (PostgreSQL / Neon) ─────────────────────────────
+sqlalchemy==2.0.35
+asyncpg==0.29.0        # async PostgreSQL driver for SQLAlchemy
+
+# ── Environment / Config ─────────────────────────────────────
+python-dotenv==1.0.1
+
+# ── Auth (for later — listed here so versions are pinned early) ──
+passlib[bcrypt]==1.7.4
+python-jose[cryptography]==3.3.0
+
+# ── Validation ───────────────────────────────────────────────
+pydantic==2.9.2
+pydantic-settings==2.5.2
