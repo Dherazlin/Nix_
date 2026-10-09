@@ -49,7 +49,7 @@ export default function Landing() {
             <div className="w-9 h-9 rounded-xl bg-brand-600 text-white flex items-center justify-center shadow-sm">
               <Video className="w-5 h-5" />
             </div>
-            <span className="font-bold text-lg text-slate-900 dark:text-white tracking-tight">Joa</span>
+            <span className="font-bold text-lg text-slate-900 dark:text-white tracking-tight">Nix</span>
           </div>
 
           <div className="flex items-center gap-3">
@@ -118,7 +118,7 @@ export default function Landing() {
               <span className="w-3 h-3 rounded-full bg-rose-500" />
               <span className="w-3 h-3 rounded-full bg-amber-500" />
               <span className="w-3 h-3 rounded-full bg-emerald-500" />
-              <span className="ml-3 font-mono text-xs text-slate-400">Joa Live Nook: JOA-8492</span>
+              <span className="ml-3 font-mono text-xs text-slate-400">Nix Live Nook: NIX-8492</span>
             </div>
             <div className="flex items-center gap-2 text-xs text-slate-400">
               <span className="inline-block w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse" />
@@ -215,7 +215,7 @@ export default function Landing() {
             <div className="w-6 h-6 rounded-md bg-brand-600 text-white flex items-center justify-center">
               <Video className="w-3.5 h-3.5" />
             </div>
-            <span className="font-bold text-slate-800 dark:text-slate-200">Joa</span>
+            <span className="font-bold text-slate-800 dark:text-slate-200">Nix</span>
             <span className="text-slate-400 dark:text-slate-500">• Production Ready</span>
           </div>
 

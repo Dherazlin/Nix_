@@ -1,5 +1,5 @@
 """
-JWT and bcrypt utilities for Joa authentication.
+JWT and bcrypt utilities for Nix authentication.
 Reads JWT_SECRET, JWT_ALGORITHM, JWT_EXPIRE_MINUTES from environment.
 """
 import os

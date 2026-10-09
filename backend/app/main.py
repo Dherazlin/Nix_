@@ -23,8 +23,8 @@ async def lifespan(app: FastAPI):
 # App
 # ---------------------------------------------------------------------------
 app = FastAPI(
-    title="Joa API",
-    description="Joa backend — FastAPI + PostgreSQL",
+    title="Nix API",
+    description="Nix backend — FastAPI + PostgreSQL",
     version="0.1.0",
     lifespan=lifespan,
 )

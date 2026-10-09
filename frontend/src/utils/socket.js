@@ -1,5 +1,5 @@
 /**
- * Native FastAPI WebSocket wrapper for Joa Real-Time Nooks.
+ * Native FastAPI WebSocket wrapper for Nix Real-Time Nooks.
  * Replaces Socket.IO completely with browser-native WebSocket.
  *
  * Provides the event-driven interface expected by MeetingRoom.jsx and useWebRTC.js:
@@ -146,8 +146,8 @@ export class MeetingSocket {
 
           this.emitEvent('connect');
           if (Array.isArray(data.participants)) {
-            this.emitEvent('room-users', { participants: data.participants });
-            this.emitEvent('room_users', { participants: data.participants });
+            this.emitEvent('room-users', { participants: data.participants, screenSharer: data.screenSharer });
+            this.emitEvent('room_users', { participants: data.participants, screenSharer: data.screenSharer });
           }
           this.flushQueue();
           return;
@@ -156,8 +156,8 @@ export class MeetingSocket {
         // 2. Room Users Snapshot
         if (type === 'room-users' || type === 'room_users') {
           const list = data.participants || [];
-          this.emitEvent('room-users', { participants: list });
-          this.emitEvent('room_users', { participants: list });
+          this.emitEvent('room-users', { participants: list, screenSharer: data.screenSharer });
+          this.emitEvent('room_users', { participants: list, screenSharer: data.screenSharer });
           return;
         }
 

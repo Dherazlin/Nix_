@@ -1,5 +1,5 @@
 """
-Routes for Joa Nook management.
+Routes for Nix Nook management.
 Enforces permanent Host/Owner status from Nook.owner_id in Neon PostgreSQL.
 """
 from typing import List, Optional

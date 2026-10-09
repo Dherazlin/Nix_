@@ -1,5 +1,5 @@
 """
-End-to-end verification script for Joa Real-Time Nook:
+End-to-end verification script for Nix Real-Time Nook:
 Native FastAPI WebSockets + WebRTC Signaling (3 users: A=Host, B=Member, C=Member).
 Runs uvicorn in a dedicated subprocess to ensure clean process/event-loop isolation.
 """
@@ -180,7 +180,7 @@ async def run_verification():
 
                 # 5. Full-Mesh WebRTC Signaling:
                 # A initiates offer to B
-                fake_offer_ab = {"type": "offer", "sdp": "v=0\r\no=alice 1 1 IN IP4 127.0.0.1\r\ns=Joa WebRTC..."}
+                fake_offer_ab = {"type": "offer", "sdp": "v=0\r\no=alice 1 1 IN IP4 127.0.0.1\r\ns=Nix WebRTC..."}
                 await ws_a.send(json.dumps({
                     "type": "webrtc-offer",
                     "targetSocketId": peer_b,
@@ -193,7 +193,7 @@ async def run_verification():
                 print("[PASS] Step 8: WebRTC offer routed from A -> B.", flush=True)
 
                 # B sends answer to A
-                fake_answer_ba = {"type": "answer", "sdp": "v=0\r\no=bob 1 1 IN IP4 127.0.0.1\r\ns=Joa WebRTC..."}
+                fake_answer_ba = {"type": "answer", "sdp": "v=0\r\no=bob 1 1 IN IP4 127.0.0.1\r\ns=Nix WebRTC..."}
                 await ws_b.send(json.dumps({
                     "type": "webrtc-answer",
                     "targetSocketId": peer_a,
@@ -217,7 +217,7 @@ async def run_verification():
                 print("[PASS] Step 10: WebRTC ICE candidate routed from A -> B.", flush=True)
 
                 # A initiates offer to C
-                fake_offer_ac = {"type": "offer", "sdp": "v=0\r\no=alice 2 2 IN IP4 127.0.0.1\r\ns=Joa WebRTC..."}
+                fake_offer_ac = {"type": "offer", "sdp": "v=0\r\no=alice 2 2 IN IP4 127.0.0.1\r\ns=Nix WebRTC..."}
                 await ws_a.send(json.dumps({
                     "type": "webrtc-offer",
                     "targetSocketId": peer_c,
@@ -228,7 +228,7 @@ async def run_verification():
                 print("[PASS] Step 11: WebRTC offer routed from A -> C.", flush=True)
 
                 # B initiates offer to C
-                fake_offer_bc = {"type": "offer", "sdp": "v=0\r\no=bob 2 2 IN IP4 127.0.0.1\r\ns=Joa WebRTC..."}
+                fake_offer_bc = {"type": "offer", "sdp": "v=0\r\no=bob 2 2 IN IP4 127.0.0.1\r\ns=Nix WebRTC..."}
                 await ws_b.send(json.dumps({
                     "type": "webrtc-offer",
                     "targetSocketId": peer_c,
@@ -264,7 +264,9 @@ async def run_verification():
         assert left_b_a["type"] == "user_left" and left_b_a["userId"] == user_b.id
         print("[PASS] Step 15: User B disconnected -> User A received user_left for User B.", flush=True)
 
-        # 8. User B Refresh / Reconnect (Verifies no stale peers)
+        # ── Phase 1 additions: Screen-Share & Chat ──────────────────────────
+
+        # Step 16/17: User B Refresh / Reconnect (Verifies no stale peers)
         async with websockets.connect(url_b) as ws_b_new:
             welcome_b2 = json.loads(await ws_b_new.recv())
             peer_b2 = welcome_b2["peerId"]
@@ -281,12 +283,96 @@ async def run_verification():
             assert rejoined_b_a["participant"]["role"] == "Member"
             print("[PASS] Step 17: User A received user_joined for reconnected User B with new peerId.", flush=True)
 
+            # ── Screen-Share Tests ────────────────────────────────────────────
+
+            # Step 18: B requests screen share -> B receives confirmation, A receives screen-share-started
+            await ws_b_new.send(json.dumps({"type": "screen-share-request"}))
+            confirm_b = json.loads(await ws_b_new.recv())
+            assert confirm_b["type"] == "screen-share-started", f"Expected screen-share-started, got {confirm_b}"
+            assert confirm_b["userId"] == user_b.id
+            notify_a_share = json.loads(await ws_a.recv())
+            assert notify_a_share["type"] == "screen-share-started"
+            assert notify_a_share["userId"] == user_b.id
+            print("[PASS] Step 18: screen-share-request: B is confirmed as sharer; A notified.", flush=True)
+
+            # Step 19: A also requests screen share -> A receives screen-share-denied (B is active)
+            await ws_a.send(json.dumps({"type": "screen-share-request"}))
+            denied_a = json.loads(await ws_a.recv())
+            assert denied_a["type"] == "screen-share-denied", f"Expected screen-share-denied, got {denied_a}"
+            print("[PASS] Step 19: A's concurrent screen-share-request was denied (B is already sharing).", flush=True)
+
+            # Step 20: B stops screen share -> B receives confirmation, A receives screen-share-stopped
+            await ws_b_new.send(json.dumps({"type": "screen-share-stopped"}))
+            stopped_confirm_b = json.loads(await ws_b_new.recv())
+            assert stopped_confirm_b["type"] == "screen-share-stopped"
+            stopped_notify_a = json.loads(await ws_a.recv())
+            assert stopped_notify_a["type"] == "screen-share-stopped"
+            assert stopped_notify_a["userId"] == user_b.id
+            print("[PASS] Step 20: screen-share-stopped: B confirmed; A notified.", flush=True)
+
+            # Step 21a: B starts sharing again before disconnecting
+            await ws_b_new.send(json.dumps({"type": "screen-share-request"}))
+            _ = json.loads(await ws_b_new.recv())  # confirm to B
+            share_notify = json.loads(await ws_a.recv())
+            assert share_notify["type"] == "screen-share-started"
+            print("[PASS] Step 21a: B started sharing again.", flush=True)
+
+        # ws_b_new is now closed — A should receive screen-share-stopped then user_left
+        stopped_on_disconnect = json.loads(await ws_a.recv())
+        assert stopped_on_disconnect["type"] == "screen-share-stopped", (
+            f"Expected screen-share-stopped on sharer disconnect, got {stopped_on_disconnect}"
+        )
+        left_b2 = json.loads(await ws_a.recv())
+        assert left_b2["type"] == "user_left"
+        print("[PASS] Step 21b: Sharer (B) disconnected -> A received screen-share-stopped then user_left.", flush=True)
+
+        # ── Chat Tests (Steps 22–25) ─────────────────────────────────────────
+        # B re-connects for chat testing (A is still connected via ws_a)
+        async with websockets.connect(url_b) as ws_b3:
+            _ = json.loads(await ws_b3.recv())  # welcome B
+            await ws_b3.send(json.dumps({"type": "join-room", "roomId": str(nook_id)}))
+            _ = json.loads(await ws_b3.recv())  # room-users
+            _ = json.loads(await ws_a.recv())   # user_joined B
+
+            # Step 22: B sends a valid message -> A receives relay, B receives echo
+            test_content = "Hello from B!"
+            await ws_b3.send(json.dumps({"type": "send-message", "content": test_content}))
+            echo_b = json.loads(await ws_b3.recv())
+            assert echo_b["type"] == "receive-message", f"Expected receive-message echo, got {echo_b}"
+            assert echo_b["content"] == test_content
+            relay_a = json.loads(await ws_a.recv())
+            assert relay_a["type"] == "receive-message"
+            assert relay_a["content"] == test_content
+            print("[PASS] Step 22: send-message broadcast: B's message relayed to A; echo returned to B.", flush=True)
+
+            # Step 23: Sender identity enforced from JWT, not client payload
+            assert echo_b["senderId"] == user_b.id, (
+                f"senderId must be the authenticated user ID ({user_b.id}), got {echo_b['senderId']}"
+            )
+            assert relay_a["senderId"] == user_b.id
+            print("[PASS] Step 23: Sender identity is enforced from JWT, not from client payload.", flush=True)
+
+            # Step 24: Empty / whitespace-only message -> server sends error, no relay
+            await ws_b3.send(json.dumps({"type": "send-message", "content": "   "}))
+            err_empty = json.loads(await ws_b3.recv())
+            assert err_empty["type"] == "error", f"Expected error for empty message, got {err_empty}"
+            print("[PASS] Step 24: Empty/whitespace message rejected with error.", flush=True)
+
+            # Step 25: Oversized message -> server sends error, no relay
+            big_content = "x" * 2001
+            await ws_b3.send(json.dumps({"type": "send-message", "content": big_content}))
+            err_big = json.loads(await ws_b3.recv())
+            assert err_big["type"] == "error", f"Expected error for oversized message, got {err_big}"
+            print("[PASS] Step 25: Oversized message (>2000 chars) rejected with error.", flush=True)
+
     print("\n" + "=" * 70, flush=True)
-    print("ALL 17 VERIFICATION TESTS PASSED SUCCESSFULLY!", flush=True)
+    print("ALL 25 VERIFICATION TESTS PASSED SUCCESSFULLY!", flush=True)
     print("A remains permanent Host (Neon DB owner).", flush=True)
     print("B and C remain Members.", flush=True)
     print("WebRTC offers, answers, ICE candidates routed perfectly.", flush=True)
     print("Full mesh negotiation, media mute/toggle, and reconnects verified.", flush=True)
+    print("Screen-share: request, conflict prevention, relay, and disconnect cleanup verified.", flush=True)
+    print("Real-time chat: broadcast, echo, sender identity, empty & oversized rejections verified.", flush=True)
     print("=" * 70, flush=True)
 
 

@@ -1,5 +1,5 @@
 """
-Database connection for Joa.
+Database connection for Nix.
 
 Reads DATABASE_URL from backend/.env (or environment variables).
 Connects to PostgreSQL on Neon via SQLAlchemy async engine (asyncpg).
@@ -10,6 +10,7 @@ import os
 from pathlib import Path
 from urllib.parse import urlparse, parse_qs, urlencode, urlunparse
 from dotenv import load_dotenv
+
 from sqlalchemy.ext.asyncio import create_async_engine, async_sessionmaker, AsyncSession
 from sqlalchemy.orm import DeclarativeBase
 
@@ -92,6 +93,8 @@ def get_engine():
         engine = create_async_engine(
             db_url,
             connect_args=connect_args,
+
+
             echo=os.getenv("DB_ECHO", "false").lower() == "true",
             pool_pre_ping=True,
         )

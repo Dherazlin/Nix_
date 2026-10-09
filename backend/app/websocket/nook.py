@@ -1,5 +1,5 @@
 """
-FastAPI Native WebSocket Signaling & Presence for Joa Nooks.
+FastAPI Native WebSocket Signaling & Presence for Nix Nooks.
 Enforces:
 - Peer tracking strictly per Nook (room isolation)
 - Permanent database host/member role (Nook.owner_id is always Host)
@@ -8,7 +8,9 @@ Enforces:
 - Media state synchronization (mic/camera toggle)
 """
 import asyncio
+from datetime import datetime, timezone
 import logging
+import time
 import uuid
 from typing import Dict, List, Optional
 
@@ -22,7 +24,7 @@ from app.models.nook_member import NookMember
 from app.models.user import User
 from app.services.auth_utils import decode_access_token
 
-logger = logging.getLogger("joa.websocket")
+logger = logging.getLogger("nix.websocket")
 logger.setLevel(logging.INFO)
 
 router = APIRouter(tags=["websocket"])
@@ -80,6 +82,8 @@ class NookConnectionManager:
     def __init__(self):
         # nook_id (int) -> { peer_id (str): NookConnection }
         self._rooms: Dict[int, Dict[str, NookConnection]] = {}
+        # nook_id (int) -> peer_id (str)
+        self._screen_sharers: Dict[int, str] = {}
         self._lock = asyncio.Lock()
 
     async def connect(
@@ -98,9 +102,13 @@ class NookConnectionManager:
             # If user already has an active connection (e.g. fast refresh/reconnect),
             # clean up the old one first to avoid stale peer connections.
             old_conn: Optional[NookConnection] = None
+            old_was_screen_sharer = False
             for p_id, existing in list(self._rooms[nook_id].items()):
                 if existing.user_id == user.id:
                     old_conn = existing
+                    if self._screen_sharers.get(nook_id) == p_id:
+                        self._screen_sharers.pop(nook_id, None)
+                        old_was_screen_sharer = True
                     del self._rooms[nook_id][p_id]
                     break
 
@@ -119,6 +127,20 @@ class NookConnectionManager:
         # Notify peers about old connection cleanup if any
         if old_conn:
             logger.info("Replacing stale connection %s for user %d in nook %d", old_conn.peer_id, user.id, nook_id)
+            if old_was_screen_sharer:
+                await self.broadcast_to_room(
+                    nook_id,
+                    {
+                        "type": "screen-share-stopped",
+                        "socketId": old_conn.peer_id,
+                        "peerId": old_conn.peer_id,
+                        "peer_id": old_conn.peer_id,
+                        "userId": old_conn.user_id,
+                        "user_id": old_conn.user_id,
+                        "userName": old_conn.name,
+                    },
+                    exclude_peer_id=peer_id,
+                )
             await self.broadcast_to_room(
                 nook_id,
                 {
@@ -204,7 +226,7 @@ async def nook_ws_handler(
     token: Optional[str] = Query(None),
 ):
     """
-    Native FastAPI WebSocket handler for Joa Nook real-time communication.
+    Native FastAPI WebSocket handler for Nix Nook real-time communication.
     1. Authenticates token
     2. Validates Nook existence & user membership/ownership
     3. Handles presence & WebRTC signaling
@@ -401,6 +423,107 @@ async def nook_ws_handler(
                     exclude_peer_id=conn.peer_id,
                 )
 
+            elif msg_type in ("screen-share-request", "screen_share_request"):
+                # Only one sharer at a time per Nook
+                async with nook_manager._lock:
+                    current_sharer = nook_manager._screen_sharers.get(nid)
+                if current_sharer and current_sharer != conn.peer_id:
+                    # Another peer is already sharing — reject
+                    await websocket.send_json({
+                        "type": "screen-share-denied",
+                        "message": "Another user is already sharing their screen.",
+                    })
+                else:
+                    async with nook_manager._lock:
+                        nook_manager._screen_sharers[nid] = conn.peer_id
+                    await nook_manager.broadcast_to_room(
+                        nid,
+                        {
+                            "type": "screen-share-started",
+                            "socketId": conn.peer_id,
+                            "peerId": conn.peer_id,
+                            "peer_id": conn.peer_id,
+                            "userId": conn.user_id,
+                            "user_id": conn.user_id,
+                            "userName": conn.name,
+                        },
+                        exclude_peer_id=conn.peer_id,
+                    )
+                    # Also confirm to the sender
+                    await websocket.send_json({
+                        "type": "screen-share-started",
+                        "socketId": conn.peer_id,
+                        "peerId": conn.peer_id,
+                        "peer_id": conn.peer_id,
+                        "userId": conn.user_id,
+                        "user_id": conn.user_id,
+                        "userName": conn.name,
+                    })
+
+            elif msg_type in ("screen-share-started", "screen_share_started"):
+                # Client confirmed the stream is live; ensure state is recorded
+                async with nook_manager._lock:
+                    nook_manager._screen_sharers[nid] = conn.peer_id
+
+            elif msg_type in ("screen-share-stopped", "screen_share_stopped"):
+                async with nook_manager._lock:
+                    is_sharer = nook_manager._screen_sharers.get(nid) == conn.peer_id
+                    if is_sharer:
+                        nook_manager._screen_sharers.pop(nid, None)
+                if is_sharer:
+                    await nook_manager.broadcast_to_room(
+                        nid,
+                        {
+                            "type": "screen-share-stopped",
+                            "socketId": conn.peer_id,
+                            "peerId": conn.peer_id,
+                            "peer_id": conn.peer_id,
+                            "userId": conn.user_id,
+                            "user_id": conn.user_id,
+                            "userName": conn.name,
+                        },
+                        exclude_peer_id=conn.peer_id,
+                    )
+                    # Confirm to sender
+                    await websocket.send_json({
+                        "type": "screen-share-stopped",
+                        "socketId": conn.peer_id,
+                        "peerId": conn.peer_id,
+                        "peer_id": conn.peer_id,
+                        "userId": conn.user_id,
+                        "user_id": conn.user_id,
+                        "userName": conn.name,
+                    })
+
+            elif msg_type in ("send-message", "send_message"):
+                _MAX_MSG_LEN = 2000
+                content = (data.get("content") or data.get("message") or "").strip()
+                if not content:
+                    await websocket.send_json({"type": "error", "message": "Message content is required."})
+                elif len(content) > _MAX_MSG_LEN:
+                    await websocket.send_json({
+                        "type": "error",
+                        "message": f"Message too long (max {_MAX_MSG_LEN} characters).",
+                    })
+                else:
+                    msg_id = str(uuid.uuid4())
+                    timestamp = datetime.now(timezone.utc).isoformat()
+                    chat_payload = {
+                        "type": "receive-message",
+                        "id": msg_id,
+                        "content": content,
+                        "senderId": conn.user_id,
+                        "sender_id": conn.user_id,
+                        "senderName": conn.name,
+                        "sender_name": conn.name,
+                        "socketId": conn.peer_id,
+                        "peer_id": conn.peer_id,
+                        "timestamp": timestamp,
+                    }
+                    # Broadcast to others and echo back to sender
+                    await nook_manager.broadcast_to_room(nid, chat_payload, exclude_peer_id=conn.peer_id)
+                    await websocket.send_json(chat_payload)
+
             elif msg_type in ("leave-room", "leave_room"):
                 break
 
@@ -411,6 +534,25 @@ async def nook_ws_handler(
     finally:
         disconnected = await nook_manager.disconnect(nid, conn.peer_id)
         if disconnected:
+            # Clean up screen-share state if the sharer disconnected
+            async with nook_manager._lock:
+                was_sharer = nook_manager._screen_sharers.get(nid) == disconnected.peer_id
+                if was_sharer:
+                    nook_manager._screen_sharers.pop(nid, None)
+            if was_sharer:
+                await nook_manager.broadcast_to_room(
+                    nid,
+                    {
+                        "type": "screen-share-stopped",
+                        "socketId": disconnected.peer_id,
+                        "peerId": disconnected.peer_id,
+                        "peer_id": disconnected.peer_id,
+                        "userId": disconnected.user_id,
+                        "user_id": disconnected.user_id,
+                        "userName": disconnected.name,
+                    },
+                )
+
             await nook_manager.broadcast_to_room(
                 nid,
                 {

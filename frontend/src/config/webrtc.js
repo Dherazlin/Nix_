@@ -1,5 +1,5 @@
 /**
- * Centralized WebRTC Configuration for Joa
+ * Centralized WebRTC Configuration for Nix
  * Provides public STUN servers for peer connection discovery.
  * TURN server configuration will be added in the WebRTC implementation task.
  */

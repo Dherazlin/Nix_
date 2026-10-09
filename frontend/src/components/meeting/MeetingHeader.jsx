@@ -12,7 +12,7 @@ export default function MeetingHeader({
   const [copied, setCopied] = useState(false);
 
   const handleCopyCode = () => {
-    navigator.clipboard.writeText(roomId || 'JOA-DEMO');
+    navigator.clipboard.writeText(roomId || 'NIX-DEMO');
     setCopied(true);
     setTimeout(() => setCopied(false), 2000);
   };
@@ -25,7 +25,7 @@ export default function MeetingHeader({
           <div className="w-8 h-8 rounded-lg bg-brand-600 flex items-center justify-center shadow-xs">
             <Video className="w-4 h-4 text-white" />
           </div>
-          <span className="font-bold tracking-tight text-sm hidden sm:inline">Joa</span>
+          <span className="font-bold tracking-tight text-sm hidden sm:inline">Nix</span>
         </div>
 
         <div className="h-4 w-px bg-slate-300 dark:bg-slate-700 hidden sm:block" />

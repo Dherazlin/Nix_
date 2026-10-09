@@ -137,7 +137,7 @@ export default function JoinMeeting() {
               id="join-room-code"
               type="text"
               required
-              placeholder="e.g. JOA-8492 or https://joa.app/nook/..."
+              placeholder="e.g. NIX-8492 or https://nix.app/nook/..."
               value={roomCode}
               onChange={(e) => {
                 setRoomCode(e.target.value);

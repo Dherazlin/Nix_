@@ -1,4 +1,4 @@
-# Joa Backend — Python Dependencies
+# Nix Backend — Python Dependencies
 #
 # Install:
 #   pip install -r requirements.txt

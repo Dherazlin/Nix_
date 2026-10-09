@@ -5,7 +5,7 @@ const ThemeContext = createContext();
 export function ThemeProvider({ children }) {
   const [theme, setTheme] = useState(() => {
     // 1. Check local storage
-    const savedTheme = localStorage.getItem('joa_theme');
+    const savedTheme = localStorage.getItem('nix_theme');
     if (savedTheme === 'dark' || savedTheme === 'light') {
       return savedTheme;
     }
@@ -24,7 +24,7 @@ export function ThemeProvider({ children }) {
     } else {
       root.classList.remove('dark');
     }
-    localStorage.setItem('joa_theme', theme);
+    localStorage.setItem('nix_theme', theme);
   }, [theme]);
 
   const toggleTheme = () => {

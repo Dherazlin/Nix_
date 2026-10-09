@@ -23,7 +23,7 @@ export const meetingCategories = [
 
 export const upcomingMeetings = [
   {
-    id: 'JOA-8492',
+    id: 'NIX-8492',
     title: 'Product Design Weekly Sync',
     description: 'Review new component library prototypes and mobile navigation wireframes.',
     category: 'Design Review',
@@ -40,7 +40,7 @@ export const upcomingMeetings = [
     host: 'Sarah Chen',
   },
   {
-    id: 'JOA-3914',
+    id: 'NIX-3914',
     title: 'Sprint 24 Retrospective & Planning',
     description: 'Sprint debrief, velocity check, and backlog item sizing for next release.',
     category: 'Sprint Planning',
@@ -56,7 +56,7 @@ export const upcomingMeetings = [
     host: 'Marcus Vance',
   },
   {
-    id: 'JOA-7120',
+    id: 'NIX-7120',
     title: 'Frontend Architecture 1-on-1',
     description: 'Discussion on state management, responsive video grid, and WebRTC integration roadmap.',
     category: '1-on-1 Catchup',
@@ -74,7 +74,7 @@ export const upcomingMeetings = [
 
 export const recentMeetings = [
   {
-    id: 'JOA-5182',
+    id: 'NIX-5182',
     title: 'Client Demo & Feedback Session',
     date: 'Yesterday at 3:00 PM',
     duration: '38 mins',
@@ -87,7 +87,7 @@ export const recentMeetings = [
     ],
   },
   {
-    id: 'JOA-1049',
+    id: 'NIX-1049',
     title: 'Engineering Daily Standup',
     date: 'Sep 6, 2026 at 9:30 AM',
     duration: '18 mins',
@@ -100,7 +100,7 @@ export const recentMeetings = [
     ],
   },
   {
-    id: 'JOA-9204',
+    id: 'NIX-9204',
     title: 'Q3 Product Roadmap Review',
     date: 'Sep 5, 2026 at 11:00 AM',
     duration: '52 mins',
@@ -138,7 +138,7 @@ export const recentActivities = [
   {
     id: 'act_4',
     type: 'meeting_joined',
-    title: 'Marcus Vance joined room JOA-1049',
+    title: 'Marcus Vance joined room NIX-1049',
     subtitle: 'Daily Standup',
     time: 'Yesterday',
   },
@@ -235,7 +235,7 @@ export const mockChatMessages = [
 ];
 
 /**
- * Generate a randomized mock room code in format JOA-XXXX
+ * Generate a randomized mock room code in format NIX-XXXX
  */
 export const generateRoomId = () => {
   const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
@@ -243,5 +243,5 @@ export const generateRoomId = () => {
   for (let i = 0; i < 4; i++) {
     code += chars.charAt(Math.floor(Math.random() * chars.length));
   }
-  return `JOA-${code}`;
+  return `NIX-${code}`;
 };

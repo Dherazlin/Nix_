@@ -1,8 +1,8 @@
-﻿# Joa — "Create your own nook."
+# Nix — "Create your own nook."
 
-Joa is a **social virtual hangout platform** where people create shared online spaces called **Nooks** and spend time together. It is built around the idea of hanging out online — not meetings, not stand-ups, not business calls. Think of a Nook as your own digital room where friends, creators, or communities can gather, talk, and eventually do things together.
+Nix is a **social virtual hangout platform** where people create shared online spaces called **Nooks** and spend time together. It is built around the idea of hanging out online — not meetings, not stand-ups, not business calls. Think of a Nook as your own digital room where friends, creators, or communities can gather, talk, and eventually do things together.
 
-> **Joa is not a business meeting app.** There are no agendas, presenters, or corporate meeting hosts. The "Host" in Joa is simply the person who created the Nook — they own it, and they can delete it. Everyone else is a Member.
+> **Nix is not a business meeting app.** There are no agendas, presenters, or corporate meeting hosts. The "Host" in Nix is simply the person who created the Nook — they own it, and they can delete it. Everyone else is a Member.
 
 ---
 
@@ -23,7 +23,7 @@ Joa is a **social virtual hangout platform** where people create shared online s
 
 ## What Is a Nook
 
-A **Nook** is a persistent shared space in Joa. It has a name, an optional description, a creator (Host), and a list of Members. Anyone who knows the Nook ID can be invited to join it. Once inside a Nook, users can see each other in real time with audio and video via WebRTC.
+A **Nook** is a persistent shared space in Nix. It has a name, an optional description, a creator (Host), and a list of Members. Anyone who knows the Nook ID can be invited to join it. Once inside a Nook, users can see each other in real time with audio and video via WebRTC.
 
 Nooks are meant to feel permanent and cozy — like a room that is always there, not a call you schedule and end. The Host created it. Members join it. When everyone leaves, the Nook still exists.
 
@@ -32,7 +32,7 @@ Nooks are meant to feel permanent and cozy — like a room that is always there,
 ## Current Architecture
 
 ```text
-                    JOA USER
+                    NIX USER
                        │
                        ▼
               ┌─────────────────┐
@@ -95,7 +95,7 @@ The WebSocket is used **only for signaling**. Audio and video are transferred di
 ## Folder Structure
 
 ```text
-Joa/
+Nix/
 ├── README.md
 ├── .gitignore
 │
@@ -355,7 +355,6 @@ pnpm dev
 Frontend: `http://localhost:5173`
 
 ---
-
 ## Environment Variables
 
 Located at `backend/.env`.
@@ -386,7 +385,7 @@ Do not determine Host based on:
 
 ## Where We Are Now
 
-Joa has a **working full-stack foundation**:
+Nix has a **working full-stack foundation**:
 
 * Users can register and log in.
 * Users can create, join, leave, and delete Nooks.

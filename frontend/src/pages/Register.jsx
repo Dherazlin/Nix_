@@ -65,7 +65,7 @@ export default function Register() {
             <div className="w-10 h-10 rounded-2xl bg-brand-600 text-white flex items-center justify-center shadow-sm">
               <Video className="w-5 h-5" />
             </div>
-            <span className="font-bold text-xl text-slate-900 dark:text-white tracking-tight">Joa</span>
+            <span className="font-bold text-xl text-slate-900 dark:text-white tracking-tight">Nix</span>
           </Link>
           <h1 className="text-xl font-bold text-slate-900 dark:text-white tracking-tight">
             Create your account

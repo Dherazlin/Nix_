@@ -1,7 +1,7 @@
 import React from 'react';
 import { Video, Loader2 } from 'lucide-react';
 
-export default function LoadingScreen({ message = 'Loading Joa...' }) {
+export default function LoadingScreen({ message = 'Loading Nix...' }) {
   return (
     <div className="min-h-screen w-full bg-slate-900 flex flex-col items-center justify-center p-4 text-center selection:bg-brand-500 selection:text-white">
       <div className="flex flex-col items-center gap-4 animate-in fade-in zoom-in-95 duration-200">
@@ -15,7 +15,7 @@ export default function LoadingScreen({ message = 'Loading Joa...' }) {
         </div>
 
         <div>
-          <h2 className="text-base font-bold text-white tracking-tight">Joa</h2>
+          <h2 className="text-base font-bold text-white tracking-tight">Nix</h2>
           <p className="text-xs text-slate-400 mt-0.5">{message}</p>
         </div>
       </div>

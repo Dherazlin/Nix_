@@ -26,7 +26,7 @@ async def health_check(db: AsyncSession = Depends(get_db)):
 
     return {
         "status": "ok",
-        "service": "joa-api",
+        "service": "nix-api",
         "environment": os.getenv("ENV", "development"),
         "database": {
             "status": db_status,

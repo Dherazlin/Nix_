@@ -75,7 +75,7 @@ export default function Sidebar({ isOpen, onClose, activeTab, onTabChange }) {
                 <Video className="w-5 h-5" />
               </div>
               <div>
-                <span className="font-bold text-slate-900 tracking-tight text-base">Joa</span>
+                <span className="font-bold text-slate-900 tracking-tight text-base">Nix</span>
                 <span className="text-[10px] uppercase font-semibold text-brand-600 bg-brand-50 px-1.5 py-0.5 rounded ml-1.5">
                   Live
                 </span>
