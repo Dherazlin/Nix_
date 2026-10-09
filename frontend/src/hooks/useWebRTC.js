@@ -1,8 +1,12 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
-import { rtcConfig } from '../config/webrtc';
+import { rtcConfig, getRTCConfig } from '../config/webrtc';
+
+// Phase 2 WebRTC Reliability Constants
+const MAX_ICE_RESTART_ATTEMPTS = 3;
+const ICE_DISCONNECT_GRACE_MS = 3500;
 
 /**
- * Custom hook managing Full-Mesh WebRTC Audio & Video communication for Korus.
+ * Custom hook managing Full-Mesh WebRTC Audio & Video communication for Nix.
  * Supports multi-participant video meetings (2, 3, 4+ participants).
  * Phase 1 Architecture Fix:
  * - Deterministic single shared localMediaPromiseRef
@@ -10,6 +14,11 @@ import { rtcConfig } from '../config/webrtc';
  * - Pre-registered signaling listeners
  * - Safe late-track attachment & renegotiation loop prevention
  * - Full preservation of RTCRtpSender screen-sharing track replacement
+ * Phase 2 Reliability Fix:
+ * - Dynamic STUN/TURN configuration via getRTCConfig
+ * - Controlled ICE restart on connection failure / persistent disconnect
+ * - Retry limits & backoff preventing infinite renegotiation loops
+ * - Complete call lifecycle cleanup for peer connections, tracks, and timers
  *
  * @param {Object} params
  * @param {import('socket.io-client').Socket | null} params.socket - Active authenticated Socket.io client
@@ -39,6 +48,12 @@ export function useWebRTC({ socket, roomId, onNotification }) {
   const candidateQueuesRef = useRef(new Map()); // Map<socketId, RTCIceCandidateInit[]>
   const localStreamRef = useRef(null);
   const localMediaPromiseRef = useRef(null); // Single shared initialization promise for the lifetime of the meeting
+
+  // Phase 2: Recovery & retry tracking refs
+  const restartAttemptsRef = useRef(new Map()); // Map<socketId, number>
+  const isRestartingRef = useRef(new Map()); // Map<socketId, boolean>
+  const disconnectTimersRef = useRef(new Map()); // Map<socketId, NodeJS.Timeout>
+  const restartTimersRef = useRef(new Map()); // Map<socketId, NodeJS.Timeout>
 
   // Keep stable refs for access inside callbacks without triggering recreation
   const socketRef = useRef(socket);
@@ -225,17 +240,141 @@ export function useWebRTC({ socket, roomId, onNotification }) {
    * Process queued ICE candidates for a specific peer
    */
   const processCandidateQueue = useCallback(async (targetSocketId, pc) => {
+    if (!pc || pc.connectionState === 'closed') return;
     const queue = candidateQueuesRef.current.get(targetSocketId) || [];
-    while (queue.length > 0) {
-      const candidate = queue.shift();
+    candidateQueuesRef.current.set(targetSocketId, []);
+    for (const candidate of queue) {
       try {
         await pc.addIceCandidate(new RTCIceCandidate(candidate));
       } catch (err) {
         console.warn(`[WebRTC Mesh] Failed to add queued ICE candidate for ${targetSocketId}:`, err);
       }
     }
-    candidateQueuesRef.current.set(targetSocketId, []);
   }, []);
+
+  /**
+   * Clears recovery timers for a specific peer.
+   */
+  const clearPeerRecoveryTimers = useCallback((targetSocketId) => {
+    if (disconnectTimersRef.current.has(targetSocketId)) {
+      clearTimeout(disconnectTimersRef.current.get(targetSocketId));
+      disconnectTimersRef.current.delete(targetSocketId);
+    }
+    if (restartTimersRef.current.has(targetSocketId)) {
+      clearTimeout(restartTimersRef.current.get(targetSocketId));
+      restartTimersRef.current.delete(targetSocketId);
+    }
+  }, []);
+
+  /**
+   * Phase 2: Controlled ICE Restart with Retry Limits & Renegotiation Loop Prevention.
+   * Restarts ICE gathering on the peer connection, updates local description,
+   * and relays the new offer to the remote peer.
+   */
+  const triggerIceRestart = useCallback(
+    async (targetSocketId) => {
+      if (!targetSocketId) return;
+
+      const pc = peerConnectionsRef.current.get(targetSocketId);
+      if (!pc || pc.connectionState === 'closed') {
+        return;
+      }
+
+      // 1. Guard: Prevent duplicate in-flight restarts for the same peer
+      if (isRestartingRef.current.get(targetSocketId)) {
+        console.log(`[WebRTC Recovery] ICE restart already in progress for peer: ${targetSocketId}`);
+        return;
+      }
+
+      // 2. Retry limit: Stop infinite loops
+      const currentAttempts = restartAttemptsRef.current.get(targetSocketId) || 0;
+      if (currentAttempts >= MAX_ICE_RESTART_ATTEMPTS) {
+        console.warn(
+          `[WebRTC Recovery] Max ICE restart attempts (${MAX_ICE_RESTART_ATTEMPTS}) reached for peer: ${targetSocketId}`
+        );
+        isRestartingRef.current.delete(targetSocketId);
+        setPeerStates((prev) => ({ ...prev, [targetSocketId]: 'failed' }));
+        if (onNotificationRef.current) {
+          onNotificationRef.current('Connection lost. Unable to reconnect with participant.');
+        }
+        setRemoteStreams((prev) => {
+          const updated = { ...prev };
+          delete updated[targetSocketId];
+          return updated;
+        });
+        return;
+      }
+
+      isRestartingRef.current.set(targetSocketId, true);
+      restartAttemptsRef.current.set(targetSocketId, currentAttempts + 1);
+
+      console.log(
+        `[WebRTC Recovery] Initiating ICE restart for peer ${targetSocketId} (attempt ${
+          currentAttempts + 1
+        }/${MAX_ICE_RESTART_ATTEMPTS})`
+      );
+      setPeerStates((prev) => ({ ...prev, [targetSocketId]: 'reconnecting' }));
+
+      try {
+        // Trigger ICE restart on peer connection if supported
+        if (typeof pc.restartIce === 'function') {
+          pc.restartIce();
+        }
+
+        // If signaling state is not stable, back off and schedule a retry
+        if (pc.signalingState !== 'stable') {
+          console.warn(
+            `[WebRTC Recovery] Signaling state not stable (${pc.signalingState}) for ${targetSocketId}; scheduling retry`
+          );
+          const delay = Math.min(1000 * Math.pow(1.5, currentAttempts), 4000);
+          const timer = setTimeout(() => {
+            isRestartingRef.current.set(targetSocketId, false);
+            triggerIceRestart(targetSocketId);
+          }, delay);
+          restartTimersRef.current.set(targetSocketId, timer);
+          return;
+        }
+
+        const offer = await pc.createOffer({ iceRestart: true });
+        if (pc.signalingState !== 'stable') {
+          isRestartingRef.current.set(targetSocketId, false);
+          return;
+        }
+
+        await pc.setLocalDescription(offer);
+        console.log(
+          `[WebRTC Recovery] Local restart offer set for peer ${targetSocketId}, relaying via WebSocket signaling`
+        );
+
+        if (socketRef.current) {
+          socketRef.current.emit('webrtc-offer', {
+            targetSocketId,
+            offer,
+            roomId: roomIdRef.current,
+          });
+        }
+      } catch (err) {
+        console.error(`[WebRTC Recovery] Error during ICE restart for peer ${targetSocketId}:`, err);
+        isRestartingRef.current.set(targetSocketId, false);
+
+        if (currentAttempts + 1 < MAX_ICE_RESTART_ATTEMPTS) {
+          const delay = Math.min(1000 * Math.pow(1.5, currentAttempts + 1), 5000);
+          const timer = setTimeout(() => {
+            triggerIceRestart(targetSocketId);
+          }, delay);
+          restartTimersRef.current.set(targetSocketId, timer);
+        } else {
+          setPeerStates((prev) => ({ ...prev, [targetSocketId]: 'failed' }));
+          setRemoteStreams((prev) => {
+            const updated = { ...prev };
+            delete updated[targetSocketId];
+            return updated;
+          });
+        }
+      }
+    },
+    []
+  );
 
   /**
    * Create and configure RTCPeerConnection for a remote peer in the mesh.
@@ -256,7 +395,7 @@ export function useWebRTC({ socket, roomId, onNotification }) {
       }
 
       console.log(`[WebRTC Mesh] Initializing new RTCPeerConnection for peer: ${targetSocketId}`);
-      const pc = new RTCPeerConnection(rtcConfig);
+      const pc = new RTCPeerConnection(getRTCConfig());
       peerConnectionsRef.current.set(targetSocketId, pc);
 
       if (!candidateQueuesRef.current.has(targetSocketId)) {
@@ -296,29 +435,97 @@ export function useWebRTC({ socket, roomId, onNotification }) {
         }
       };
 
-      // Handle Connection State changes
-      pc.onconnectionstatechange = () => {
-        const state = pc.connectionState;
-        console.log(`[WebRTC Mesh] Peer ${targetSocketId} connection state changed: ${state}`);
-        setPeerStates((prev) => ({
-          ...prev,
-          [targetSocketId]: state,
-        }));
+      // Handle Connection State and ICE Connection State changes with Phase 2 Recovery
+      const handleStateTransition = () => {
+        if (!pc || pc.connectionState === 'closed') return;
+        const connState = pc.connectionState;
+        const iceState = pc.iceConnectionState;
 
-        if (state === 'failed' || state === 'closed' || state === 'disconnected') {
-          // Remove remote stream if disconnected
+        console.log(
+          `[WebRTC Mesh] Peer ${targetSocketId} state transition -> connection: ${connState}, ice: ${iceState}`
+        );
+
+        // 1. Fully connected or successfully recovered
+        if (
+          connState === 'connected' ||
+          iceState === 'connected' ||
+          iceState === 'completed'
+        ) {
+          clearPeerRecoveryTimers(targetSocketId);
+          restartAttemptsRef.current.delete(targetSocketId);
+          isRestartingRef.current.delete(targetSocketId);
+          setPeerStates((prev) => ({
+            ...prev,
+            [targetSocketId]: 'connected',
+          }));
+          return;
+        }
+
+        // 2. Failed state: Immediately attempt ICE restart
+        if (connState === 'failed' || iceState === 'failed') {
+          clearPeerRecoveryTimers(targetSocketId);
+          triggerIceRestart(targetSocketId);
+          return;
+        }
+
+        // 3. Disconnected state: Transient network interruption -> Start grace period
+        if (connState === 'disconnected' || iceState === 'disconnected') {
+          setPeerStates((prev) => ({
+            ...prev,
+            [targetSocketId]: 'reconnecting',
+          }));
+
+          if (!disconnectTimersRef.current.has(targetSocketId)) {
+            const timer = setTimeout(() => {
+              disconnectTimersRef.current.delete(targetSocketId);
+              const activePc = peerConnectionsRef.current.get(targetSocketId);
+              if (
+                activePc &&
+                activePc.connectionState !== 'closed' &&
+                (activePc.connectionState === 'disconnected' ||
+                  activePc.iceConnectionState === 'disconnected')
+              ) {
+                console.log(
+                  `[WebRTC Recovery] Disconnect grace timer expired for peer ${targetSocketId}. Triggering ICE restart.`
+                );
+                triggerIceRestart(targetSocketId);
+              }
+            }, ICE_DISCONNECT_GRACE_MS);
+            disconnectTimersRef.current.set(targetSocketId, timer);
+          }
+          return;
+        }
+
+        // 4. Closed state
+        if (connState === 'closed' || iceState === 'closed') {
+          clearPeerRecoveryTimers(targetSocketId);
+          restartAttemptsRef.current.delete(targetSocketId);
+          isRestartingRef.current.delete(targetSocketId);
+          setPeerStates((prev) => ({
+            ...prev,
+            [targetSocketId]: 'closed',
+          }));
           setRemoteStreams((prev) => {
             const updated = { ...prev };
             delete updated[targetSocketId];
             return updated;
           });
+          return;
+        }
+
+        // 5. Connecting / checking
+        if (connState === 'connecting' || iceState === 'checking') {
+          setPeerStates((prev) => ({
+            ...prev,
+            [targetSocketId]: isRestartingRef.current.get(targetSocketId)
+              ? 'reconnecting'
+              : 'connecting',
+          }));
         }
       };
 
-      // Handle ICE Connection State changes
-      pc.oniceconnectionstatechange = () => {
-        console.log(`[WebRTC Mesh] Peer ${targetSocketId} ICE state: ${pc.iceConnectionState}`);
-      };
+      pc.onconnectionstatechange = handleStateTransition;
+      pc.oniceconnectionstatechange = handleStateTransition;
 
       // Safe renegotiation handling to avoid recursive offer loops
       let isNegotiating = false;
@@ -348,7 +555,7 @@ export function useWebRTC({ socket, roomId, onNotification }) {
 
       return pc;
     },
-    [attachLocalTracksToPeer]
+    [attachLocalTracksToPeer, clearPeerRecoveryTimers, triggerIceRestart]
   );
 
   /**
@@ -395,7 +602,20 @@ export function useWebRTC({ socket, roomId, onNotification }) {
       try {
         console.log(`[WebRTC Mesh] Handling received offer from peer: ${senderSocketId}`);
         const pc = createPeerConnection(senderSocketId);
-        if (!pc) return;
+        if (!pc || pc.connectionState === 'closed') return;
+
+        // Glare / Perfect negotiation collision resolution:
+        // If an offer arrives while we have an uncompleted local offer, rollback local description
+        if (pc.signalingState !== 'stable') {
+          console.warn(
+            `[WebRTC Mesh] Offer collision detected for peer ${senderSocketId} (state: ${pc.signalingState})`
+          );
+          try {
+            await pc.setLocalDescription({ type: 'rollback' });
+          } catch (rollbackErr) {
+            console.warn('[WebRTC Mesh] Rollback error:', rollbackErr);
+          }
+        }
 
         await pc.setRemoteDescription(new RTCSessionDescription(offer));
         console.log(`[WebRTC Mesh] Remote description (offer) set for peer ${senderSocketId}`);
@@ -405,6 +625,9 @@ export function useWebRTC({ socket, roomId, onNotification }) {
         const answer = await pc.createAnswer();
         await pc.setLocalDescription(answer);
         console.log(`[WebRTC Mesh] Local answer description set for peer ${senderSocketId}, relaying via Socket.io`);
+
+        // Reset in-flight restart flag on successful response
+        isRestartingRef.current.set(senderSocketId, false);
 
         if (socketRef.current) {
           socketRef.current.emit('webrtc-answer', {
@@ -430,8 +653,16 @@ export function useWebRTC({ socket, roomId, onNotification }) {
       try {
         console.log(`[WebRTC Mesh] Handling received answer from peer: ${senderSocketId}`);
         const pc = peerConnectionsRef.current.get(senderSocketId);
-        if (!pc) {
+        if (!pc || pc.connectionState === 'closed') {
           console.warn(`[WebRTC Mesh] No active RTCPeerConnection found for answer from ${senderSocketId}`);
+          return;
+        }
+
+        // Only apply answer if peer connection is expecting an answer
+        if (pc.signalingState !== 'have-local-offer') {
+          console.warn(
+            `[WebRTC Mesh] Ignoring answer in unexpected signaling state (${pc.signalingState}) from ${senderSocketId}`
+          );
           return;
         }
 
@@ -439,8 +670,12 @@ export function useWebRTC({ socket, roomId, onNotification }) {
         console.log(`[WebRTC Mesh] Remote description (answer) set for peer ${senderSocketId}`);
 
         await processCandidateQueue(senderSocketId, pc);
+
+        // Clear in-flight restart flag
+        isRestartingRef.current.set(senderSocketId, false);
       } catch (err) {
         console.error(`[WebRTC Mesh] Failed to handle received answer from peer ${senderSocketId}:`, err);
+        isRestartingRef.current.set(senderSocketId, false);
       }
     },
     [processCandidateQueue]
@@ -453,11 +688,17 @@ export function useWebRTC({ socket, roomId, onNotification }) {
     if (!senderSocketId || !candidate) return;
 
     const pc = peerConnectionsRef.current.get(senderSocketId);
-    if (!pc || !pc.remoteDescription || !pc.remoteDescription.type) {
-      // Queue candidate until remote description is set
+    if (!pc || pc.connectionState === 'closed') {
+      return;
+    }
+
+    if (!pc.remoteDescription || !pc.remoteDescription.type) {
+      // Queue candidate until remote description is set (bounded to 50 items to prevent memory leaks)
       const queue = candidateQueuesRef.current.get(senderSocketId) || [];
-      queue.push(candidate);
-      candidateQueuesRef.current.set(senderSocketId, queue);
+      if (queue.length < 50) {
+        queue.push(candidate);
+        candidateQueuesRef.current.set(senderSocketId, queue);
+      }
       return;
     }
 
@@ -494,13 +735,22 @@ export function useWebRTC({ socket, roomId, onNotification }) {
     if (!targetSocketId) return;
     console.log(`[WebRTC Mesh] Cleaning up peer connection for left peer: ${targetSocketId}`);
 
+    clearPeerRecoveryTimers(targetSocketId);
+    restartAttemptsRef.current.delete(targetSocketId);
+    isRestartingRef.current.delete(targetSocketId);
+
     const pc = peerConnectionsRef.current.get(targetSocketId);
     if (pc) {
       pc.onicecandidate = null;
       pc.ontrack = null;
       pc.onconnectionstatechange = null;
+      pc.oniceconnectionstatechange = null;
       pc.onnegotiationneeded = null;
-      pc.close();
+      try {
+        pc.close();
+      } catch (e) {
+        // ignore close error on stale peer
+      }
       peerConnectionsRef.current.delete(targetSocketId);
     }
 
@@ -517,7 +767,7 @@ export function useWebRTC({ socket, roomId, onNotification }) {
       delete updated[targetSocketId];
       return updated;
     });
-  }, []);
+  }, [clearPeerRecoveryTimers]);
 
   /**
    * Toggle local microphone track
@@ -743,6 +993,14 @@ export function useWebRTC({ socket, roomId, onNotification }) {
   const cleanup = useCallback(() => {
     console.log('[WebRTC Mesh] Executing complete WebRTC cleanup for all mesh peers...');
 
+    // Clear all recovery & disconnect timers
+    disconnectTimersRef.current.forEach((timer) => clearTimeout(timer));
+    disconnectTimersRef.current.clear();
+    restartTimersRef.current.forEach((timer) => clearTimeout(timer));
+    restartTimersRef.current.clear();
+    restartAttemptsRef.current.clear();
+    isRestartingRef.current.clear();
+
     if (screenStreamRef.current) {
       screenStreamRef.current.getTracks().forEach((track) => {
         track.onended = null;
@@ -765,8 +1023,13 @@ export function useWebRTC({ socket, roomId, onNotification }) {
       pc.onicecandidate = null;
       pc.ontrack = null;
       pc.onconnectionstatechange = null;
+      pc.oniceconnectionstatechange = null;
       pc.onnegotiationneeded = null;
-      pc.close();
+      try {
+        pc.close();
+      } catch (e) {
+        // ignore
+      }
     });
 
     peerConnectionsRef.current.clear();
@@ -817,6 +1080,7 @@ export function useWebRTC({ socket, roomId, onNotification }) {
     handleReceiveIceCandidate,
     attachSignalingListeners,
     closePeerConnection,
+    triggerIceRestart,
     toggleMic,
     toggleCamera,
     startScreenShare,

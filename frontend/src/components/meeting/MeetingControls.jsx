@@ -12,6 +12,7 @@ import {
   PhoneOff,
   Paperclip,
   Pen,
+  Tv,
 } from 'lucide-react';
 
 export default function MeetingControls({
@@ -29,6 +30,8 @@ export default function MeetingControls({
   onToggleFilePanel,
   isWhiteboardOpen,
   onToggleWhiteboard,
+  isWatchTogetherOpen = false,
+  onToggleWatchTogether,
   isScreenSharing = false,
   onStartScreenShare,
   onStopScreenShare,
@@ -174,6 +177,21 @@ export default function MeetingControls({
           title="Whiteboard"
         >
           <Pen className="w-5 h-5 sm:w-5 sm:h-5" />
+        </button>
+
+        {/* Watch Together Toggle */}
+        <button
+          type="button"
+          onClick={onToggleWatchTogether}
+          className={`relative flex items-center justify-center p-2.5 sm:p-3 rounded-xl transition-all duration-150 focus:outline-none focus:ring-2 focus:ring-brand-500 focus:ring-offset-2 dark:focus:ring-offset-slate-950 ${
+            isWatchTogetherOpen
+              ? 'bg-brand-600 hover:bg-brand-700 text-white shadow-sm'
+              : 'bg-slate-100 dark:bg-slate-800/80 hover:bg-slate-200 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
+          }`}
+          aria-label="Toggle Watch Together"
+          title="Watch Together"
+        >
+          <Tv className="w-5 h-5 sm:w-5 sm:h-5" />
         </button>
 
         {/* More Options Dropdown Trigger */}

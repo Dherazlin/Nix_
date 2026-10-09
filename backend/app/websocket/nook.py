@@ -13,6 +13,7 @@ import logging
 import time
 import uuid
 from typing import Dict, List, Optional
+from urllib.parse import urlparse
 
 from fastapi import APIRouter, Query, WebSocket, WebSocketDisconnect, status
 from sqlalchemy import select
@@ -28,6 +29,20 @@ logger = logging.getLogger("nix.websocket")
 logger.setLevel(logging.INFO)
 
 router = APIRouter(tags=["websocket"])
+
+
+def is_valid_http_url(url: str) -> bool:
+    """Validate that the input is a syntactically valid HTTP or HTTPS URL."""
+    if not url or not isinstance(url, str):
+        return False
+    url = url.strip()
+    if len(url) > 2048:
+        return False
+    try:
+        parsed = urlparse(url)
+        return parsed.scheme in ("http", "https") and bool(parsed.netloc)
+    except Exception:
+        return False
 
 
 class NookConnection:
@@ -84,6 +99,8 @@ class NookConnectionManager:
         self._rooms: Dict[int, Dict[str, NookConnection]] = {}
         # nook_id (int) -> peer_id (str)
         self._screen_sharers: Dict[int, str] = {}
+        # nook_id (int) -> Watch Together state dict
+        self._watch_together_rooms: Dict[int, dict] = {}
         self._lock = asyncio.Lock()
 
     async def connect(
@@ -170,9 +187,82 @@ class NookConnectionManager:
                 conn = self._rooms[nook_id].pop(peer_id)
                 if not self._rooms[nook_id]:
                     del self._rooms[nook_id]
+                    self._screen_sharers.pop(nook_id, None)
+                    self._watch_together_rooms.pop(nook_id, None)
                 logger.info("Peer %s disconnected from Nook %d", peer_id, nook_id)
                 return conn
         return None
+
+    def get_watch_together_state(self, nook_id: int) -> dict:
+        """Returns the synchronized Watch Together state for a Nook."""
+        state = self._watch_together_rooms.get(nook_id)
+        if not state:
+            return {
+                "active": False,
+                "url": "",
+                "status": "idle",
+                "position": 0.0,
+                "updated_at": time.time(),
+                "updated_by": None,
+                "updated_by_name": None,
+            }
+
+        current_pos = state.get("position", 0.0)
+        if state.get("status") == "playing":
+            elapsed = time.time() - state.get("updated_at", time.time())
+            current_pos = max(0.0, current_pos + elapsed)
+
+        return {
+            "active": state.get("active", True),
+            "url": state.get("url", ""),
+            "status": state.get("status", "idle"),
+            "position": round(current_pos, 2),
+            "updated_at": state.get("updated_at", time.time()),
+            "updated_by": state.get("updated_by"),
+            "updated_by_name": state.get("updated_by_name"),
+        }
+
+    async def update_watch_together_url(self, nook_id: int, url: str, peer_id: str, user_name: str) -> dict:
+        async with self._lock:
+            state = {
+                "active": True,
+                "url": url,
+                "status": "paused",
+                "position": 0.0,
+                "updated_at": time.time(),
+                "updated_by": peer_id,
+                "updated_by_name": user_name,
+            }
+            self._watch_together_rooms[nook_id] = state
+            return dict(state)
+
+    async def update_watch_together_playback(
+        self, nook_id: int, status: str, position: float, peer_id: str, user_name: str
+    ) -> dict:
+        async with self._lock:
+            state = self._watch_together_rooms.get(nook_id)
+            if not state:
+                state = {
+                    "active": True,
+                    "url": "",
+                    "status": status,
+                    "position": max(0.0, float(position)),
+                    "updated_at": time.time(),
+                    "updated_by": peer_id,
+                    "updated_by_name": user_name,
+                }
+                self._watch_together_rooms[nook_id] = state
+            else:
+                state["status"] = status
+                state["position"] = max(0.0, float(position))
+                state["updated_at"] = time.time()
+                state["updated_by"] = peer_id
+                state["updated_by_name"] = user_name
+            return dict(state)
+
+    async def close_watch_together(self, nook_id: int) -> None:
+        async with self._lock:
+            self._watch_together_rooms.pop(nook_id, None)
 
     def get_participants(self, nook_id: int, exclude_peer_id: Optional[str] = None) -> List[dict]:
         """Get all active participants currently in this Nook."""
@@ -307,6 +397,7 @@ async def nook_ws_handler(
         "socketId": conn.peer_id,
         "user": conn.to_dict(),
         "participants": nook_manager.get_participants(nid),
+        "watchTogether": nook_manager.get_watch_together_state(nid),
     }
     await websocket.send_json(welcome_packet)
 
@@ -321,10 +412,11 @@ async def nook_ws_handler(
                 conn.is_mic_on = data.get("isMicOn", conn.is_mic_on)
                 conn.is_camera_on = data.get("isCameraOn", conn.is_camera_on)
 
-                # Send snapshot of room users
+                # Send snapshot of room users and Watch Together state
                 await websocket.send_json({
                     "type": "room-users",
                     "participants": nook_manager.get_participants(nid),
+                    "watchTogether": nook_manager.get_watch_together_state(nid),
                 })
 
                 # Broadcast user_joined to other active participants in this nook
@@ -523,6 +615,110 @@ async def nook_ws_handler(
                     # Broadcast to others and echo back to sender
                     await nook_manager.broadcast_to_room(nid, chat_payload, exclude_peer_id=conn.peer_id)
                     await websocket.send_json(chat_payload)
+
+            elif msg_type in ("watch-together-state", "watch_together_state", "watch-together-init"):
+                await websocket.send_json({
+                    "type": "watch-together-state",
+                    "state": nook_manager.get_watch_together_state(nid),
+                })
+
+            elif msg_type in ("watch-together-set-url", "watch_together_set_url"):
+                raw_url = (data.get("url") or "").strip()
+                if not is_valid_http_url(raw_url):
+                    await websocket.send_json({
+                        "type": "error",
+                        "message": "Invalid video URL. Please provide a valid HTTP or HTTPS URL.",
+                    })
+                else:
+                    state = await nook_manager.update_watch_together_url(nid, raw_url, conn.peer_id, conn.name)
+                    broadcast_payload = {
+                        "type": "watch-together-url-changed",
+                        "url": raw_url,
+                        "state": state,
+                        "senderSocketId": conn.peer_id,
+                        "senderName": conn.name,
+                    }
+                    await nook_manager.broadcast_to_room(nid, broadcast_payload, exclude_peer_id=conn.peer_id)
+                    await websocket.send_json(broadcast_payload)
+
+            elif msg_type in ("watch-together-play", "watch_together_play"):
+                try:
+                    position = float(data.get("position", 0.0))
+                    if position < 0:
+                        position = 0.0
+                except (ValueError, TypeError):
+                    position = 0.0
+
+                state = await nook_manager.update_watch_together_playback(
+                    nid, status="playing", position=position, peer_id=conn.peer_id, user_name=conn.name
+                )
+                play_payload = {
+                    "type": "watch-together-play",
+                    "position": position,
+                    "state": state,
+                    "timestamp": time.time(),
+                    "senderSocketId": conn.peer_id,
+                    "senderName": conn.name,
+                }
+                await nook_manager.broadcast_to_room(nid, play_payload, exclude_peer_id=conn.peer_id)
+                await websocket.send_json(play_payload)
+
+            elif msg_type in ("watch-together-pause", "watch_together_pause"):
+                try:
+                    position = float(data.get("position", 0.0))
+                    if position < 0:
+                        position = 0.0
+                except (ValueError, TypeError):
+                    position = 0.0
+
+                state = await nook_manager.update_watch_together_playback(
+                    nid, status="paused", position=position, peer_id=conn.peer_id, user_name=conn.name
+                )
+                pause_payload = {
+                    "type": "watch-together-pause",
+                    "position": position,
+                    "state": state,
+                    "timestamp": time.time(),
+                    "senderSocketId": conn.peer_id,
+                    "senderName": conn.name,
+                }
+                await nook_manager.broadcast_to_room(nid, pause_payload, exclude_peer_id=conn.peer_id)
+                await websocket.send_json(pause_payload)
+
+            elif msg_type in ("watch-together-seek", "watch_together_seek"):
+                try:
+                    position = float(data.get("position", 0.0))
+                    if position < 0:
+                        position = 0.0
+                except (ValueError, TypeError):
+                    position = 0.0
+
+                current_state = nook_manager.get_watch_together_state(nid)
+                status_val = current_state.get("status", "paused")
+                state = await nook_manager.update_watch_together_playback(
+                    nid, status=status_val, position=position, peer_id=conn.peer_id, user_name=conn.name
+                )
+                seek_payload = {
+                    "type": "watch-together-seek",
+                    "position": position,
+                    "status": status_val,
+                    "state": state,
+                    "timestamp": time.time(),
+                    "senderSocketId": conn.peer_id,
+                    "senderName": conn.name,
+                }
+                await nook_manager.broadcast_to_room(nid, seek_payload, exclude_peer_id=conn.peer_id)
+                await websocket.send_json(seek_payload)
+
+            elif msg_type in ("watch-together-close", "watch_together_close"):
+                await nook_manager.close_watch_together(nid)
+                close_payload = {
+                    "type": "watch-together-closed",
+                    "senderSocketId": conn.peer_id,
+                    "senderName": conn.name,
+                }
+                await nook_manager.broadcast_to_room(nid, close_payload, exclude_peer_id=conn.peer_id)
+                await websocket.send_json(close_payload)
 
             elif msg_type in ("leave-room", "leave_room"):
                 break

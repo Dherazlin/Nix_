@@ -147,10 +147,10 @@ export default function VideoTile({
         </div>
       )}
 
-      {!isSelf && peerState === 'connecting' && (
+      {!isSelf && (peerState === 'connecting' || peerState === 'reconnecting') && (
         <div className="absolute top-3 left-3 z-10 flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-amber-500/80 text-white text-[10px] font-medium backdrop-blur-xs shadow-sm">
           <Loader2 className="w-3 h-3 animate-spin" />
-          <span>Connecting...</span>
+          <span>{peerState === 'reconnecting' ? 'Reconnecting...' : 'Connecting...'}</span>
         </div>
       )}
 

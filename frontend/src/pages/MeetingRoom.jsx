@@ -7,6 +7,7 @@ import ParticipantPanel from '../components/meeting/ParticipantPanel';
 import ChatPanel from '../components/meeting/ChatPanel';
 import FilePanel from '../components/meeting/FilePanel';
 import Whiteboard from '../components/meeting/Whiteboard';
+import WatchTogether from '../components/meeting/WatchTogether';
 import MoreMenu from '../components/meeting/MoreMenu';
 import ScreenShareModal from '../components/meeting/ScreenShareModal';
 import Modal from '../components/common/Modal';
@@ -162,6 +163,8 @@ export default function MeetingRoom() {
   const [isChatOpen, setIsChatOpen] = useState(false);
   const [isFilePanelOpen, setIsFilePanelOpen] = useState(false);
   const [isWhiteboardOpen, setIsWhiteboardOpen] = useState(false);
+  const [isWatchTogetherOpen, setIsWatchTogetherOpen] = useState(false);
+  const [watchTogetherState, setWatchTogetherState] = useState(null);
   const [sharedFiles, setSharedFiles] = useState([]);
   const [isMoreOpen, setIsMoreOpen] = useState(false);
   const [screenSharingParticipant, setScreenSharingParticipant] = useState(null);
@@ -296,10 +299,13 @@ export default function MeetingRoom() {
     });
 
     // Receive initial room participants snapshot
-    socket.on('room-users', ({ participants: roomUsers, screenSharer }) => {
+    socket.on('room-users', ({ participants: roomUsers, screenSharer, watchTogether }) => {
       console.log('[MeetingRoom] Received room users snapshot:', roomUsers);
       if (screenSharer) {
         setScreenSharingParticipant(screenSharer);
+      }
+      if (watchTogether) {
+        setWatchTogetherState(watchTogether);
       }
       setParticipants(
         roomUsers.map((p) => {
@@ -497,6 +503,26 @@ export default function MeetingRoom() {
       showNotification(message);
     });
 
+    // Watch Together updates
+    socket.on('watch-together-state', ({ state }) => {
+      console.log('[MeetingRoom] Received Watch Together state:', state);
+      if (state) setWatchTogetherState(state);
+    });
+
+    socket.on('watch-together-url-changed', ({ url, state, senderName }) => {
+      console.log('[MeetingRoom] Watch Together URL changed:', url, state);
+      if (state) setWatchTogetherState(state);
+      setIsWatchTogetherOpen(true);
+      showNotification(`${senderName || 'A participant'} loaded a Watch Together video.`);
+    });
+
+    socket.on('watch-together-closed', ({ senderName }) => {
+      console.log('[MeetingRoom] Watch Together closed by:', senderName);
+      setWatchTogetherState(null);
+      setIsWatchTogetherOpen(false);
+      showNotification(`${senderName || 'A participant'} closed Watch Together.`);
+    });
+
     // Meeting ended by host notification
     socket.on('meeting-ended', ({ message }) => {
       console.log('[MeetingRoom] Meeting ended by host:', message);
@@ -516,6 +542,7 @@ export default function MeetingRoom() {
       if (notificationTimeoutRef.current) {
         clearTimeout(notificationTimeoutRef.current);
       }
+      cleanupWebRTC();
       socket.emit('leave-room', { roomId: cleanRoomId });
       socket.removeAllListeners();
       socket.disconnect();
@@ -576,6 +603,18 @@ export default function MeetingRoom() {
     const nextState = !isWhiteboardOpen;
     setIsWhiteboardOpen(nextState);
     if (nextState) {
+      setIsWatchTogetherOpen(false);
+      setIsParticipantsOpen(false);
+      setIsChatOpen(false);
+      setIsFilePanelOpen(false);
+    }
+  };
+
+  const handleToggleWatchTogether = () => {
+    const nextState = !isWatchTogetherOpen;
+    setIsWatchTogetherOpen(nextState);
+    if (nextState) {
+      setIsWhiteboardOpen(false);
       setIsParticipantsOpen(false);
       setIsChatOpen(false);
       setIsFilePanelOpen(false);
@@ -855,6 +894,17 @@ export default function MeetingRoom() {
         />
       )}
 
+      {/* Watch Together Movie Room Overlay */}
+      {isWatchTogetherOpen && (
+        <WatchTogether
+          socket={activeSocket}
+          roomId={cleanRoomId}
+          initialState={watchTogetherState}
+          participants={participants}
+          onClose={() => setIsWatchTogetherOpen(false)}
+        />
+      )}
+
       {/* More Options Popup Menu */}
       <MoreMenu
         isOpen={isMoreOpen}
@@ -879,6 +929,8 @@ export default function MeetingRoom() {
         onToggleFilePanel={handleToggleFilePanel}
         isWhiteboardOpen={isWhiteboardOpen}
         onToggleWhiteboard={handleToggleWhiteboard}
+        isWatchTogetherOpen={isWatchTogetherOpen}
+        onToggleWatchTogether={handleToggleWatchTogether}
         isScreenSharing={isScreenSharing}
         onStartScreenShare={handleStartScreenShare}
         onStopScreenShare={handleStopScreenShare}
