@@ -11,7 +11,8 @@
  */
 
 function getWebSocketUrl(roomId, token) {
-  const apiUrl = import.meta.env.VITE_API_URL || 'http://localhost:8000/api';
+  const rawApiUrl = import.meta.env.VITE_API_URL || 'http://localhost:8000';
+  const apiUrl = rawApiUrl.endsWith('/api') ? rawApiUrl : `${rawApiUrl}/api`;
   const customWsUrl = import.meta.env.VITE_SOCKET_URL;
 
   let wsBase;

@@ -6,7 +6,8 @@
  * calls in a future task.
  */
 
-const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:8000/api';
+const rawApiUrl = import.meta.env.VITE_API_URL || 'http://localhost:8000';
+const API_BASE_URL = rawApiUrl.endsWith('/api') ? rawApiUrl : `${rawApiUrl}/api`;
 
 /**
  * Generic fetch wrapper that automatically attaches the stored JWT token
@@ -41,9 +42,21 @@ export async function apiRequest(endpoint, options = {}) {
 
   try {
     const response = await fetch(`${API_BASE_URL}${endpoint}`, config);
-    const data = await response.json().catch(() => ({}));
+    
+    // Check if the response has content before parsing JSON
+    const contentType = response.headers.get("content-type");
+    let data = {};
+    if (contentType && contentType.indexOf("application/json") !== -1) {
+      data = await response.json().catch(() => ({}));
+    }
 
     if (!response.ok) {
+      if (response.status === 401) {
+        const error = new Error(data.message || data.detail || 'Authentication failed. Please log in again.');
+        error.status = 401;
+        error.data = data;
+        throw error;
+      }
       const errorMessage = data.message || data.detail || `Request failed with status ${response.status}`;
       const error = new Error(errorMessage);
       error.status = response.status;
@@ -54,7 +67,7 @@ export async function apiRequest(endpoint, options = {}) {
     return data;
   } catch (error) {
     if (error.name === 'TypeError' && error.message.includes('Failed to fetch')) {
-      const networkError = new Error('Cannot connect to Nix backend server. Please ensure the server is running on port 8000.');
+      const networkError = new Error('Cannot connect to Nix backend server. This may be due to the server being offline, a network issue, or a CORS policy restriction.');
       networkError.status = 503;
       throw networkError;
     }
