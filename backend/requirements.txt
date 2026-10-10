@@ -27,3 +27,6 @@ python-jose[cryptography]==3.3.0
 # ── Validation ───────────────────────────────────────────────
 pydantic==2.9.2
 pydantic-settings==2.5.2
+
+# ── WebSockets / Testing ─────────────────────────────────────
+websockets>=12.0
