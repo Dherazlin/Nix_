@@ -22,6 +22,7 @@ python-dotenv==1.0.1
 
 # ── Auth (for later — listed here so versions are pinned early) ──
 passlib[bcrypt]==1.7.4
+bcrypt==4.0.1
 python-jose[cryptography]==3.3.0
 
 # ── Validation ───────────────────────────────────────────────
@@ -30,3 +31,6 @@ pydantic-settings==2.5.2
 
 # ── WebSockets / Testing ─────────────────────────────────────
 websockets>=12.0
+
+passlib[bcrypt]==1.7.4
+bcrypt==4.0.1
