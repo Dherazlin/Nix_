@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
-import { Video, ArrowLeft, Lock, Plus, Clock, AlertCircle } from 'lucide-react';
+import { ArrowLeft, Plus, Clock, AlertCircle } from 'lucide-react';
 import Input from '../components/common/Input';
 import Button from '../components/common/Button';
 import { meetingCategories } from '../data/mockData';
@@ -11,8 +11,8 @@ export default function CreateMeeting() {
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
   const [category, setCategory] = useState('general');
-  const [privacy, setPrivacy] = useState('public'); // 'public' | 'org'
-  const [dateOption, setDateOption] = useState('now'); // 'now' | 'scheduled'
+  const [privacy, setPrivacy] = useState('public');
+  const [dateOption, setDateOption] = useState('now');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
 
@@ -20,187 +20,185 @@ export default function CreateMeeting() {
     e.preventDefault();
     setError('');
     setLoading(true);
-
     try {
       const response = await meetingApi.createMeeting({
-        title: title.trim() || 'New Meeting',
+        title: title.trim() || 'New Nook',
         description: description.trim(),
         category,
         privacy,
       });
-
       if (response.success && response.meeting) {
         navigate(`/meeting/${response.meeting.roomId}`, {
-          state: {
-            title: response.meeting.title,
-            category: response.meeting.category,
-          },
+          state: { title: response.meeting.title, category: response.meeting.category },
         });
       } else {
-        setError(response.message || 'Failed to create meeting');
+        setError(response.message || 'Failed to create Nook');
       }
     } catch (err) {
-      console.error('Error creating meeting:', err);
-      setError(err.message || 'Network error while creating meeting');
+      setError(err.message || 'Network error while creating Nook');
     } finally {
       setLoading(false);
     }
   };
 
-  return (
-    <div className="min-h-screen bg-slate-50 flex items-center justify-center p-4 sm:p-6 selection:bg-brand-500 selection:text-white">
-      <div className="w-full max-w-xl bg-white rounded-3xl border border-slate-200/90 shadow-card p-6 sm:p-8">
-        {/* Header */}
-        <div className="flex items-center justify-between pb-4 mb-6 border-b border-slate-100">
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-2xl bg-brand-600 text-white flex items-center justify-center shadow-sm">
-              <Video className="w-5 h-5" />
-            </div>
-            <div>
-              <h1 className="text-lg font-bold text-slate-900 tracking-tight">
-                Create New Meeting
-              </h1>
-              <p className="text-xs text-slate-500">
-                Configure your meeting room and generate an access code
-              </p>
-            </div>
-          </div>
+  const categoryIcons = {
+    standup: '☀️', design: '✏️', sprint: '⚡', '1on1': '💬', general: '✨',
+  };
 
+  return (
+    <div className="min-h-screen bg-nix-bg flex items-center justify-center p-5 relative overflow-hidden">
+      {/* Ambient orbs */}
+      <div className="absolute top-1/4 left-1/3 w-72 h-72 rounded-full pointer-events-none"
+        style={{ background: 'radial-gradient(circle, rgba(137, 117, 201, 0.08) 0%, transparent 70%)' }} />
+      <div className="absolute bottom-1/4 right-1/3 w-48 h-48 rounded-full pointer-events-none"
+        style={{ background: 'radial-gradient(circle, rgba(244, 201, 218, 0.06) 0%, transparent 70%)' }} />
+
+      <div
+        className="w-full max-w-lg rounded-2xl relative overflow-hidden animate-slide-up"
+        style={{
+          background: 'linear-gradient(145deg, #28233C 0%, #231e38 100%)',
+          border: '1px solid rgba(57, 51, 79, 0.8)',
+          boxShadow: '0 32px 80px rgba(23, 21, 38, 0.7)',
+        }}
+      >
+        {/* Top accent line */}
+        <div className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-nix-lavender/40 to-transparent" />
+
+        {/* Header */}
+        <div className="flex items-center justify-between px-6 pt-6 pb-5" style={{ borderBottom: '1px solid rgba(57, 51, 79, 0.5)' }}>
+          <div>
+            <h1 className="font-display font-bold text-lg text-nix-text tracking-tight">Create a Nook</h1>
+            <p className="text-xs text-nix-muted mt-0.5">Configure your space and get a room code</p>
+          </div>
           <Link
             to="/dashboard"
-            className="p-2 text-slate-400 hover:text-slate-700 hover:bg-slate-100 rounded-xl transition-colors"
+            className="p-2 text-nix-muted hover:text-nix-text hover:bg-nix-surface/60 rounded-xl transition-colors"
             aria-label="Back to Dashboard"
           >
-            <ArrowLeft className="w-5 h-5" />
+            <ArrowLeft className="w-4 h-4" />
           </Link>
         </div>
 
-        {/* Form */}
-        <form onSubmit={handleCreate} className="space-y-4">
+        <form onSubmit={handleCreate} className="p-6 space-y-5">
           {error && (
-            <div className="p-3 bg-rose-50 border border-rose-200 text-rose-700 text-xs rounded-xl flex items-center gap-2">
-              <AlertCircle className="w-4 h-4 shrink-0" />
-              <span>{error}</span>
+            <div
+              className="p-3.5 rounded-xl flex items-start gap-3 animate-fade-in"
+              style={{ background: 'rgba(239, 68, 68, 0.08)', border: '1px solid rgba(239, 68, 68, 0.2)' }}
+            >
+              <AlertCircle className="w-4 h-4 text-rose-400 shrink-0 mt-0.5" />
+              <span className="text-xs text-rose-400">{error}</span>
             </div>
           )}
 
           <Input
-            label="Meeting Title (Optional)"
+            label="Nook title (optional)"
             id="meeting-title"
             type="text"
-            placeholder="e.g. Weekly Product Sync"
+            placeholder="e.g. Movie Night, Weekly Sync..."
             value={title}
             onChange={(e) => setTitle(e.target.value)}
           />
 
           <div>
-            <label htmlFor="meeting-desc" className="block text-xs font-semibold text-slate-700 mb-1.5">
-              Description (Optional)
+            <label htmlFor="meeting-desc" className="block text-xs font-semibold text-nix-muted mb-2 tracking-wide">
+              Description (optional)
             </label>
             <textarea
               id="meeting-desc"
               rows={2}
               value={description}
               onChange={(e) => setDescription(e.target.value)}
-              placeholder="What will this meeting cover?"
-              className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-xs text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-brand-500 hover:border-slate-400 transition-colors resize-none"
+              placeholder="What's this nook about?"
+              className="w-full rounded-xl border border-nix-border bg-nix-surface text-nix-text placeholder-nix-muted/50 px-3.5 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-nix-lavender/30 focus:border-nix-lavender/50 hover:border-nix-border-strong transition-all resize-none"
+              style={{ '--tw-ring-color': 'rgba(182, 161, 245, 0.3)' }}
             />
           </div>
 
-          {/* Category Selection */}
+          {/* Category */}
           <div>
-            <label className="block text-xs font-semibold text-slate-700 mb-1.5">
-              Category
-            </label>
-            <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+            <label className="block text-xs font-semibold text-nix-muted mb-2.5 tracking-wide">Category</label>
+            <div className="grid grid-cols-3 gap-2">
               {meetingCategories.map((cat) => (
                 <button
                   key={cat.id}
                   type="button"
                   onClick={() => setCategory(cat.id)}
-                  className={`px-3 py-2 rounded-xl text-xs font-medium border text-center transition-all ${
-                    category === cat.id
-                      ? 'bg-brand-50 border-brand-500 text-brand-700 font-semibold ring-1 ring-brand-500'
-                      : 'bg-white border-slate-200 text-slate-700 hover:bg-slate-50'
-                  }`}
+                  className="flex items-center gap-2 px-3 py-2.5 rounded-xl text-xs font-medium border transition-all duration-200 text-left"
+                  style={{
+                    background: category === cat.id ? 'rgba(182, 161, 245, 0.12)' : 'rgba(52, 42, 84, 0.4)',
+                    border: category === cat.id ? '1px solid rgba(182, 161, 245, 0.3)' : '1px solid rgba(57, 51, 79, 0.6)',
+                    color: category === cat.id ? '#B6A1F5' : '#B9B2CD',
+                  }}
                 >
-                  {cat.label}
+                  <span>{categoryIcons[cat.id] || '✦'}</span>
+                  <span className="truncate">{cat.label}</span>
                 </button>
               ))}
             </div>
           </div>
 
-          {/* Timing & Privacy placeholders */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
-            <div className="p-3 bg-slate-50 border border-slate-200/80 rounded-2xl">
-              <span className="block text-[11px] font-semibold text-slate-700 mb-1 flex items-center gap-1.5">
-                <Clock className="w-3.5 h-3.5 text-slate-400" />
-                <span>Meeting Schedule</span>
-              </span>
-              <div className="flex gap-2 text-xs">
-                <button
-                  type="button"
-                  onClick={() => setDateOption('now')}
-                  className={`flex-1 py-1 px-2 rounded-lg text-xs font-medium transition-colors ${
-                    dateOption === 'now'
-                      ? 'bg-white shadow-xs text-brand-700 border border-slate-200'
-                      : 'text-slate-500 hover:text-slate-700'
-                  }`}
-                >
-                  Start Now
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setDateOption('scheduled')}
-                  className={`flex-1 py-1 px-2 rounded-lg text-xs font-medium transition-colors ${
-                    dateOption === 'scheduled'
-                      ? 'bg-white shadow-xs text-brand-700 border border-slate-200'
-                      : 'text-slate-500 hover:text-slate-700'
-                  }`}
-                >
-                  Schedule
-                </button>
+          {/* Options row */}
+          <div className="grid grid-cols-2 gap-3">
+            {/* Schedule */}
+            <div
+              className="p-3.5 rounded-xl"
+              style={{ background: 'rgba(52, 42, 84, 0.4)', border: '1px solid rgba(57, 51, 79, 0.5)' }}
+            >
+              <div className="flex items-center gap-1.5 text-[11px] font-semibold text-nix-muted mb-2 tracking-wide">
+                <Clock className="w-3 h-3" />
+                Schedule
+              </div>
+              <div className="flex gap-1.5">
+                {['now', 'scheduled'].map((opt) => (
+                  <button
+                    key={opt}
+                    type="button"
+                    onClick={() => setDateOption(opt)}
+                    className="flex-1 py-1.5 px-2 rounded-lg text-[11px] font-semibold transition-all"
+                    style={{
+                      background: dateOption === opt ? 'rgba(182, 161, 245, 0.15)' : 'transparent',
+                      color: dateOption === opt ? '#B6A1F5' : '#B9B2CD',
+                      border: dateOption === opt ? '1px solid rgba(182, 161, 245, 0.25)' : '1px solid transparent',
+                    }}
+                  >
+                    {opt === 'now' ? 'Now' : 'Later'}
+                  </button>
+                ))}
               </div>
             </div>
 
-            <div className="p-3 bg-slate-50 border border-slate-200/80 rounded-2xl">
-              <span className="block text-[11px] font-semibold text-slate-700 mb-1 flex items-center gap-1.5">
-                <Lock className="w-3.5 h-3.5 text-slate-400" />
-                <span>Privacy & Access</span>
-              </span>
-              <div className="flex gap-2 text-xs">
-                <button
-                  type="button"
-                  onClick={() => setPrivacy('public')}
-                  className={`flex-1 py-1 px-2 rounded-lg text-xs font-medium transition-colors ${
-                    privacy === 'public'
-                      ? 'bg-white shadow-xs text-brand-700 border border-slate-200'
-                      : 'text-slate-500 hover:text-slate-700'
-                  }`}
-                >
-                  Anyone with Link
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setPrivacy('org')}
-                  className={`flex-1 py-1 px-2 rounded-lg text-xs font-medium transition-colors ${
-                    privacy === 'org'
-                      ? 'bg-white shadow-xs text-brand-700 border border-slate-200'
-                      : 'text-slate-500 hover:text-slate-700'
-                  }`}
-                >
-                  Organization Only
-                </button>
+            {/* Privacy */}
+            <div
+              className="p-3.5 rounded-xl"
+              style={{ background: 'rgba(52, 42, 84, 0.4)', border: '1px solid rgba(57, 51, 79, 0.5)' }}
+            >
+              <div className="flex items-center gap-1.5 text-[11px] font-semibold text-nix-muted mb-2 tracking-wide">
+                <span className="w-3 h-3 text-center">🔒</span>
+                Access
+              </div>
+              <div className="flex gap-1.5">
+                {[{ id: 'public', label: 'Open' }, { id: 'org', label: 'Private' }].map((opt) => (
+                  <button
+                    key={opt.id}
+                    type="button"
+                    onClick={() => setPrivacy(opt.id)}
+                    className="flex-1 py-1.5 px-2 rounded-lg text-[11px] font-semibold transition-all"
+                    style={{
+                      background: privacy === opt.id ? 'rgba(182, 161, 245, 0.15)' : 'transparent',
+                      color: privacy === opt.id ? '#B6A1F5' : '#B9B2CD',
+                      border: privacy === opt.id ? '1px solid rgba(182, 161, 245, 0.25)' : '1px solid transparent',
+                    }}
+                  >
+                    {opt.label}
+                  </button>
+                ))}
               </div>
             </div>
           </div>
 
-          <div className="pt-3 flex items-center justify-end gap-3 border-t border-slate-100">
-            <Button
-              variant="ghost"
-              size="md"
-              onClick={() => navigate('/dashboard')}
-            >
+          {/* Actions */}
+          <div className="flex items-center justify-end gap-3 pt-2" style={{ borderTop: '1px solid rgba(57, 51, 79, 0.4)' }}>
+            <Button variant="ghost" size="md" onClick={() => navigate('/dashboard')}>
               Cancel
             </Button>
             <Button
@@ -211,7 +209,7 @@ export default function CreateMeeting() {
               loading={loading}
               disabled={loading}
             >
-              {loading ? 'Creating...' : 'Create Meeting'}
+              {loading ? 'Creating...' : 'Create Nook'}
             </Button>
           </div>
         </form>

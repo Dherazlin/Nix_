@@ -51,9 +51,8 @@ export default function VideoGrid({
       <div className="flex-1 flex items-center justify-center p-6">
         <EmptyState
           icon={Users}
-          title="No participants in meeting"
-          description="Waiting for others to join. Share your room link with teammates."
-          className="bg-slate-900 border-slate-800 text-slate-300"
+          title="No participants yet"
+          description="Waiting for others to join. Share your room code with your people."
         />
       </div>
     );
@@ -64,7 +63,7 @@ export default function VideoGrid({
     return (
       <div className="flex-1 flex flex-col min-h-0 w-full h-full p-2 sm:p-4 gap-2 sm:gap-3 overflow-hidden">
         {/* Main Featured Presentation Stage */}
-        <div className="flex-1 min-h-0 relative w-full rounded-2xl overflow-hidden bg-slate-950 border border-slate-800/90 shadow-2xl flex items-center justify-center select-none">
+        <div className="flex-1 min-h-0 relative w-full rounded-2xl overflow-hidden shadow-nix-lg flex items-center justify-center select-none" style={{ background: '#0e0d1a', border: '1px solid rgba(57, 51, 79, 0.8)' }}>
           {presentationStream ? (
             <video
               ref={presentationVideoRef}
@@ -75,21 +74,21 @@ export default function VideoGrid({
             />
           ) : (
             <div className="flex flex-col items-center justify-center p-6 text-center space-y-3">
-              <div className="w-12 h-12 rounded-2xl bg-brand-500/10 border border-brand-500/20 text-brand-400 flex items-center justify-center animate-pulse">
+              <div className="w-12 h-12 rounded-2xl flex items-center justify-center animate-pulse" style={{ background: 'rgba(182, 161, 245, 0.1)', border: '1px solid rgba(182, 161, 245, 0.2)', color: '#B6A1F5' }}>
                 <Loader2 className="w-6 h-6 animate-spin" />
               </div>
-              <div className="text-slate-200 text-sm font-semibold">
-                Connecting to {presenterName}&apos;s screen...
+              <div className="text-nix-text text-sm font-semibold">
+                Connecting to {presenterName}&apos;s screen…
               </div>
-              <p className="text-xs text-slate-500 max-w-sm">
-                WebRTC media track negotiation in progress.
+              <p className="text-xs text-nix-muted max-w-sm">
+                WebRTC negotiation in progress.
               </p>
             </div>
           )}
 
           {/* Top-Left Presentation Info Badge */}
-          <div className="absolute top-3 left-3 z-20 flex items-center gap-2 px-3 py-1.5 rounded-xl bg-slate-950/85 border border-slate-800 text-white text-xs font-semibold backdrop-blur-md shadow-md">
-            <Monitor className="w-4 h-4 text-brand-400 shrink-0" />
+          <div className="absolute top-3 left-3 z-20 flex items-center gap-2 px-3 py-1.5 rounded-xl text-xs font-semibold backdrop-blur-md" style={{ background: 'rgba(23, 21, 38, 0.85)', border: '1px solid rgba(57, 51, 79, 0.7)', color: '#B9B2CD' }}>
+            <Monitor className="w-4 h-4 shrink-0" style={{ color: '#B6A1F5' }} />
             <span className="truncate max-w-[200px] sm:max-w-[300px]">
               {isSelfSharing ? 'You are sharing your screen' : `${presenterName}'s screen`}
             </span>
@@ -102,7 +101,7 @@ export default function VideoGrid({
               type="button"
               id="stop-presentation-top-btn"
               onClick={onStopScreenShare}
-              className="absolute top-3 right-3 z-20 flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-semibold backdrop-blur-md shadow-lg transition-all duration-150 cursor-pointer active:scale-95"
+              className="absolute top-3 right-3 z-20 flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold backdrop-blur-md shadow-lg transition-all duration-150 cursor-pointer active:scale-95" style={{ background: 'rgba(239, 68, 68, 0.2)', border: '1px solid rgba(239, 68, 68, 0.35)', color: '#f87171' }}
             >
               <ScreenShareOff className="w-3.5 h-3.5" />
               <span>Stop Sharing</span>
@@ -110,8 +109,8 @@ export default function VideoGrid({
           )}
 
           {/* Bottom subtle indicator */}
-          <div className="absolute bottom-3 left-3 z-20 text-[10px] text-slate-400/80 px-2.5 py-1 rounded-md bg-slate-950/70 backdrop-blur-xs border border-slate-800/60 pointer-events-none">
-            Screen Share (WebRTC)
+          <div className="absolute bottom-3 left-3 z-20 text-[10px] px-2.5 py-1 rounded-md pointer-events-none" style={{ background: 'rgba(23, 21, 38, 0.75)', border: '1px solid rgba(57, 51, 79, 0.5)', color: 'rgba(185, 178, 205, 0.6)' }}>
+            Screen Share · WebRTC
           </div>
         </div>
 
@@ -166,7 +165,7 @@ export default function VideoGrid({
   };
 
   return (
-    <div className="flex-1 overflow-y-auto p-3 sm:p-5 flex items-center justify-center">
+    <div className="flex-1 overflow-y-auto p-3 sm:p-5 flex items-center justify-center" style={{ background: '#0f0e1a' }}>
       <div className={`grid w-full gap-3 sm:gap-4 h-full max-h-[calc(100vh-140px)] ${getGridClasses()}`}>
         {participants.map((participant) => {
           const stream = participant.isSelf

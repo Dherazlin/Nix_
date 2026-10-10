@@ -748,21 +748,26 @@ export default function MeetingRoom() {
 
   if (meetingError) {
     return (
-      <div className="min-h-screen bg-slate-100 dark:bg-slate-950 flex items-center justify-center p-4">
-        <div className="max-w-md w-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-6 sm:p-8 text-center space-y-4 shadow-xl dark:shadow-2xl">
-          <div className="w-12 h-12 rounded-2xl bg-rose-500/10 border border-rose-500/20 text-rose-400 flex items-center justify-center mx-auto">
+      <div className="min-h-screen bg-nix-bg flex items-center justify-center p-4">
+        <div
+          className="max-w-md w-full rounded-3xl p-6 sm:p-8 text-center space-y-4 relative overflow-hidden"
+          style={{
+            background: 'linear-gradient(145deg, #28233C 0%, #231e38 100%)',
+            border: '1px solid rgba(57, 51, 79, 0.8)',
+            boxShadow: '0 32px 80px rgba(23, 21, 38, 0.7)',
+          }}
+        >
+          <div className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-rose-500/30 to-transparent" />
+          <div
+            className="w-12 h-12 rounded-2xl flex items-center justify-center mx-auto"
+            style={{ background: 'rgba(239, 68, 68, 0.1)', border: '1px solid rgba(239, 68, 68, 0.2)', color: '#f87171' }}
+          >
             <AlertCircle className="w-6 h-6" />
           </div>
-          <h2 className="text-lg font-bold text-slate-100">Unable to Join Meeting</h2>
-          <p className="text-xs text-slate-400 leading-relaxed">{meetingError}</p>
+          <h2 className="text-base font-bold text-nix-text">Unable to Join Nook</h2>
+          <p className="text-xs text-nix-muted leading-relaxed">{meetingError}</p>
           <div className="pt-2">
-            <Button
-              variant="primary"
-              size="md"
-              icon={ArrowLeft}
-              onClick={() => navigate('/dashboard')}
-              className="w-full"
-            >
+            <Button variant="primary" size="md" icon={ArrowLeft} onClick={() => navigate('/dashboard')} className="w-full">
               Back to Dashboard
             </Button>
           </div>
@@ -772,7 +777,7 @@ export default function MeetingRoom() {
   }
 
   return (
-    <div className="h-screen w-screen bg-slate-100 dark:bg-slate-950 flex flex-col justify-between overflow-hidden relative selection:bg-brand-500 selection:text-white">
+    <div className="h-screen w-screen flex flex-col justify-between overflow-hidden relative selection:bg-nix-lavender/30" style={{ background: '#0f0e1a' }}>
       {/* Top Meeting Header */}
       <MeetingHeader
         roomId={roomId || 'KOR-ROOM'}
@@ -784,11 +789,12 @@ export default function MeetingRoom() {
       {/* Permission Denied / Device Warning Banner */}
       {permissionError && (
         <div
-          className="mx-4 mt-2 px-3 py-2 bg-amber-950/80 border border-amber-800/80 text-amber-200 text-xs rounded-xl flex items-center justify-between z-30 shrink-0 animate-in fade-in"
+          className="mx-4 mt-2 px-3 py-2 text-xs rounded-xl flex items-center justify-between z-30 shrink-0 animate-fade-in"
+          style={{ background: 'rgba(251, 191, 36, 0.08)', border: '1px solid rgba(251, 191, 36, 0.2)', color: '#fcd34d' }}
           role="alert"
         >
           <div className="flex items-center gap-2">
-            <AlertCircle className="w-4 h-4 text-amber-400 shrink-0" />
+            <AlertCircle className="w-4 h-4 shrink-0" style={{ color: '#fcd34d' }} />
             <span>{permissionError}</span>
           </div>
           <button
@@ -796,7 +802,7 @@ export default function MeetingRoom() {
             onClick={() => window.location.reload()}
             className="underline hover:text-white text-xs font-semibold ml-2 shrink-0"
           >
-            Retry Permissions
+            Retry
           </button>
         </div>
       )}
@@ -804,11 +810,12 @@ export default function MeetingRoom() {
       {/* Subtle Toast Notification Banner */}
       {notification && (
         <div
-          className="absolute top-16 left-1/2 -translate-x-1/2 z-40 bg-white/95 dark:bg-slate-800/95 border border-slate-200 dark:border-slate-700/90 text-slate-800 dark:text-slate-100 text-xs px-4 py-2 rounded-full shadow-lg dark:shadow-xl backdrop-blur-md flex items-center gap-2 animate-in fade-in slide-in-from-top-2 duration-200 pointer-events-none"
+          className="absolute top-16 left-1/2 -translate-x-1/2 z-40 text-xs px-4 py-2 rounded-full backdrop-blur-md flex items-center gap-2 animate-fade-in pointer-events-none"
+          style={{ background: 'rgba(40, 35, 60, 0.95)', border: '1px solid rgba(57, 51, 79, 0.8)', color: '#F8F3FF', boxShadow: '0 8px 24px rgba(23, 21, 38, 0.6)' }}
           role="status"
           aria-live="polite"
         >
-          <span className="w-2 h-2 rounded-full bg-brand-500 dark:bg-brand-400 animate-ping" />
+          <span className="w-2 h-2 rounded-full bg-nix-lavender animate-pulse" />
           <span className="font-medium">{notification}</span>
         </div>
       )}
@@ -816,14 +823,15 @@ export default function MeetingRoom() {
       {/* Screen Sharing Active Banner */}
       {screenSharingParticipant && (
         <div
-          className="mx-4 mt-2 px-3.5 py-2 bg-brand-950/85 border border-brand-800/80 text-brand-200 text-xs rounded-xl flex items-center justify-between z-30 shrink-0 shadow-md backdrop-blur-md animate-in fade-in"
+          className="mx-4 mt-2 px-3.5 py-2 text-xs rounded-xl flex items-center justify-between z-30 shrink-0 backdrop-blur-md animate-fade-in"
+          style={{ background: 'rgba(182, 161, 245, 0.08)', border: '1px solid rgba(182, 161, 245, 0.2)', color: '#D9D1FF' }}
           role="status"
         >
           <div className="flex items-center gap-2 truncate">
-            <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse shrink-0" />
+            <span className="w-2 h-2 rounded-full bg-nix-lavender animate-pulse shrink-0" />
             <span className="font-medium truncate">
               {screenSharingParticipant.socketId === socketRef.current?.id || isScreenSharing
-                ? 'You are presenting your screen to everyone in this meeting.'
+                ? 'You are presenting your screen to everyone in this nook.'
                 : `${screenSharingParticipant.userName || 'A participant'} is currently presenting their screen.`}
             </span>
           </div>
@@ -831,7 +839,8 @@ export default function MeetingRoom() {
             <button
               type="button"
               onClick={handleStopScreenShare}
-              className="text-xs font-semibold px-2.5 py-1 rounded-lg bg-rose-600 hover:bg-rose-500 text-white transition-colors cursor-pointer ml-2 shrink-0 active:scale-95"
+              className="text-xs font-semibold px-2.5 py-1 rounded-lg transition-colors cursor-pointer ml-2 shrink-0 active:scale-95"
+              style={{ background: 'rgba(239, 68, 68, 0.2)', border: '1px solid rgba(239, 68, 68, 0.3)', color: '#f87171' }}
             >
               Stop Sharing
             </button>

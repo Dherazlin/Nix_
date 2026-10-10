@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
-import { ArrowLeft, LogIn, Clipboard, Clock, ArrowRight } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Clipboard, Clock } from 'lucide-react';
 import Input from '../components/common/Input';
 import Button from '../components/common/Button';
 import { meetingApi } from '../utils/api';
@@ -12,30 +12,27 @@ export default function JoinMeeting() {
   const [loading, setLoading] = useState(false);
   const [recentRooms, setRecentRooms] = useState([]);
 
-  // Load user's recent rooms from MongoDB
   useEffect(() => {
     const fetchRecent = async () => {
       try {
         const res = await meetingApi.getMyMeetings();
         if (res.success && Array.isArray(res.meetings)) {
-          setRecentRooms(res.meetings.slice(0, 3));
+          setRecentRooms(res.meetings.slice(0, 4));
         }
       } catch (err) {
         console.warn('[JoinMeeting] Error loading recent meetings:', err);
       }
     };
-
     fetchRecent();
   }, []);
 
   const handleJoin = async (codeToJoin) => {
     const target = (codeToJoin || roomCode).trim();
     if (!target) {
-      setError('Please enter a valid meeting code or link');
+      setError('Please enter a room code or link');
       return;
     }
 
-    // Extract ID if full URL pasted
     let cleanedCode = target;
     if (target.includes('/meeting/')) {
       cleanedCode = target.split('/meeting/')[1].split('?')[0];
@@ -46,33 +43,23 @@ export default function JoinMeeting() {
     setLoading(true);
 
     try {
-      // First attempt to join Nook as Member if not already joined/host
       try {
         await meetingApi.joinMeeting(cleanedCode);
       } catch (joinErr) {
-        // If 400 (owner) or 409 (already a member), proceed
-        if (joinErr.status !== 400 && joinErr.status !== 409) {
-          throw joinErr;
-        }
+        if (joinErr.status !== 400 && joinErr.status !== 409) throw joinErr;
       }
 
-      // Fetch Nook details
       const res = await meetingApi.getMeeting(cleanedCode);
-
       if (!res.success || !res.meeting) {
-        setError(`Nook with Room ID "${cleanedCode}" does not exist.`);
+        setError(`Nook "${cleanedCode}" does not exist.`);
         return;
       }
 
       navigate(`/meeting/${cleanedCode}`, {
-        state: {
-          title: res.meeting.title || res.meeting.name,
-          category: res.meeting.category,
-        },
+        state: { title: res.meeting.title || res.meeting.name, category: res.meeting.category },
       });
     } catch (err) {
-      console.error('[JoinMeeting] Validation error:', err);
-      setError(err.message || `Could not find active Nook with Room ID "${cleanedCode}"`);
+      setError(err.message || `Could not find Nook "${cleanedCode}"`);
     } finally {
       setLoading(false);
     }
@@ -81,140 +68,139 @@ export default function JoinMeeting() {
   const handlePasteClipboard = async () => {
     try {
       const text = await navigator.clipboard.readText();
-      if (text) {
-        setRoomCode(text);
-        setError('');
-      }
-    } catch (err) {
-      // Fallback for browsers with restricted clipboard
+      if (text) { setRoomCode(text); setError(''); }
+    } catch {
       const promptText = prompt('Paste meeting code or link:');
-      if (promptText) {
-        setRoomCode(promptText);
-        setError('');
-      }
+      if (promptText) { setRoomCode(promptText); setError(''); }
     }
   };
 
   return (
-    <div className="min-h-screen bg-slate-50 flex items-center justify-center p-4 sm:p-6 selection:bg-brand-500 selection:text-white">
-      <div className="w-full max-w-lg bg-white rounded-3xl border border-slate-200/90 shadow-card p-6 sm:p-8">
-        {/* Header */}
-        <div className="flex items-center justify-between pb-4 mb-6 border-b border-slate-100">
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-2xl bg-brand-600 text-white flex items-center justify-center shadow-sm">
-              <LogIn className="w-5 h-5" />
-            </div>
-            <div>
-              <h1 className="text-lg font-bold text-slate-900 tracking-tight">
-                Join a Meeting
-              </h1>
-              <p className="text-xs text-slate-500">
-                Enter your meeting ID or paste the invitation link
-              </p>
-            </div>
-          </div>
+    <div className="min-h-screen bg-nix-bg flex items-center justify-center p-5 relative overflow-hidden">
+      {/* Ambient orbs */}
+      <div className="absolute top-1/3 right-1/4 w-72 h-72 rounded-full pointer-events-none"
+        style={{ background: 'radial-gradient(circle, rgba(137, 117, 201, 0.08) 0%, transparent 70%)' }} />
 
+      <div
+        className="w-full max-w-md rounded-2xl relative overflow-hidden animate-slide-up"
+        style={{
+          background: 'linear-gradient(145deg, #28233C 0%, #231e38 100%)',
+          border: '1px solid rgba(57, 51, 79, 0.8)',
+          boxShadow: '0 32px 80px rgba(23, 21, 38, 0.7)',
+        }}
+      >
+        {/* Top accent */}
+        <div className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-nix-lavender/40 to-transparent" />
+
+        {/* Header */}
+        <div className="flex items-center justify-between px-6 pt-6 pb-5" style={{ borderBottom: '1px solid rgba(57, 51, 79, 0.5)' }}>
+          <div>
+            <h1 className="font-display font-bold text-lg text-nix-text tracking-tight">Join a Nook</h1>
+            <p className="text-xs text-nix-muted mt-0.5">Enter a room code or paste an invite link</p>
+          </div>
           <Link
             to="/dashboard"
-            className="p-2 text-slate-400 hover:text-slate-700 hover:bg-slate-100 rounded-xl transition-colors"
-            aria-label="Back to Dashboard"
+            className="p-2 text-nix-muted hover:text-nix-text hover:bg-nix-surface/60 rounded-xl transition-colors"
+            aria-label="Back"
           >
-            <ArrowLeft className="w-5 h-5" />
+            <ArrowLeft className="w-4 h-4" />
           </Link>
         </div>
 
-        {/* Room Code Form */}
-        <form
-          onSubmit={(e) => {
-            e.preventDefault();
-            handleJoin();
-          }}
-          className="space-y-4"
-        >
-          <div>
+        <div className="p-6 space-y-5">
+          {/* Form */}
+          <form onSubmit={(e) => { e.preventDefault(); handleJoin(); }} className="space-y-4">
             <Input
-              label="Meeting Code or URL"
+              label="Room code or invite URL"
               id="join-room-code"
               type="text"
               required
-              placeholder="e.g. NIX-8492 or https://nix.app/nook/..."
+              placeholder="e.g. NIX-8492"
               value={roomCode}
-              onChange={(e) => {
-                setRoomCode(e.target.value);
-                if (error) setError('');
-              }}
+              onChange={(e) => { setRoomCode(e.target.value); if (error) setError(''); }}
               error={error}
               endAdornment={
                 <button
                   type="button"
                   onClick={handlePasteClipboard}
-                  className="text-xs font-semibold text-brand-600 hover:text-brand-700 flex items-center gap-1 bg-brand-50 hover:bg-brand-100 px-2 py-1 rounded-lg transition-colors"
+                  className="flex items-center gap-1 text-[11px] font-semibold text-nix-lavender hover:text-nix-light transition-colors px-2 py-1 rounded-lg hover:bg-nix-lavender/10"
                   title="Paste from clipboard"
                 >
                   <Clipboard className="w-3.5 h-3.5" />
-                  <span>Paste</span>
+                  Paste
                 </button>
               }
             />
-          </div>
 
-          <Button
-            type="submit"
-            variant="primary"
-            size="lg"
-            className="w-full"
-            icon={ArrowRight}
-            iconPosition="right"
-            loading={loading}
-            disabled={loading}
-          >
-            {loading ? 'Verifying Room...' : 'Join Meeting Room'}
-          </Button>
-        </form>
+            <Button
+              type="submit"
+              variant="primary"
+              size="lg"
+              className="w-full"
+              icon={ArrowRight}
+              iconPosition="right"
+              loading={loading}
+              disabled={loading}
+            >
+              {loading ? 'Verifying...' : 'Enter Nook'}
+            </Button>
+          </form>
 
-        {/* Quick Suggestions from User's Meeting History */}
-        {recentRooms.length > 0 && (
-          <div className="mt-6 pt-5 border-t border-slate-100">
-            <span className="text-xs font-semibold text-slate-700 block mb-2.5 flex items-center gap-1.5">
-              <Clock className="w-3.5 h-3.5 text-slate-400" />
-              <span>Your recent rooms:</span>
-            </span>
-
-            <div className="space-y-2">
-              {recentRooms.map((meeting) => {
-                const rId = meeting.roomId || meeting.id;
-                const isLive = meeting.status === 'live';
-                return (
-                  <button
-                    key={rId}
-                    type="button"
-                    onClick={() => handleJoin(rId)}
-                    className="w-full p-2.5 rounded-xl border border-slate-200/80 hover:border-brand-300 hover:bg-brand-50/50 flex items-center justify-between text-left transition-all group"
-                  >
-                    <div>
-                      <div className="flex items-center gap-2">
-                        <p className="text-xs font-semibold text-slate-800 group-hover:text-brand-700">
-                          {meeting.title}
-                        </p>
-                        {isLive && (
-                          <span className="text-[10px] bg-rose-50 text-rose-600 px-1.5 py-0.2 rounded-full font-bold">
-                            Live
-                          </span>
-                        )}
+          {/* Recent rooms */}
+          {recentRooms.length > 0 && (
+            <div>
+              <div className="flex items-center gap-2 mb-3">
+                <Clock className="w-3.5 h-3.5 text-nix-muted/60" />
+                <span className="text-xs font-semibold text-nix-muted tracking-wide">Recent nooks</span>
+              </div>
+              <div className="space-y-2">
+                {recentRooms.map((meeting) => {
+                  const rId = meeting.roomId || meeting.id;
+                  const isLive = meeting.status === 'live';
+                  return (
+                    <button
+                      key={rId}
+                      type="button"
+                      onClick={() => handleJoin(rId)}
+                      className="w-full flex items-center justify-between p-3 rounded-xl border transition-all duration-200 text-left group"
+                      style={{
+                        background: 'rgba(52, 42, 84, 0.35)',
+                        border: '1px solid rgba(57, 51, 79, 0.5)',
+                      }}
+                      onMouseEnter={e => {
+                        e.currentTarget.style.borderColor = 'rgba(182, 161, 245, 0.3)';
+                        e.currentTarget.style.background = 'rgba(182, 161, 245, 0.06)';
+                      }}
+                      onMouseLeave={e => {
+                        e.currentTarget.style.borderColor = 'rgba(57, 51, 79, 0.5)';
+                        e.currentTarget.style.background = 'rgba(52, 42, 84, 0.35)';
+                      }}
+                    >
+                      <div>
+                        <div className="flex items-center gap-2">
+                          <p className="text-xs font-semibold text-nix-text truncate max-w-[180px]">
+                            {meeting.title || 'Untitled Nook'}
+                          </p>
+                          {isLive && (
+                            <span
+                              className="text-[10px] font-bold px-2 py-0.5 rounded-full"
+                              style={{ background: 'rgba(239, 68, 68, 0.15)', color: '#f87171', border: '1px solid rgba(239, 68, 68, 0.2)' }}
+                            >
+                              Live
+                            </span>
+                          )}
+                        </div>
+                        <p className="text-[11px] font-mono text-nix-muted mt-0.5">{rId}</p>
                       </div>
-                      <p className="text-[11px] font-mono text-slate-500">{rId}</p>
-                    </div>
-                    <span className="text-xs font-semibold text-brand-600 group-hover:translate-x-0.5 transition-transform">
-                      {isLive ? 'Join →' : 'View →'}
-                    </span>
-                  </button>
-                );
-              })}
+                      <ArrowRight className="w-3.5 h-3.5 text-nix-muted group-hover:text-nix-lavender transition-colors shrink-0" />
+                    </button>
+                  );
+                })}
+              </div>
             </div>
-          </div>
-        )}
+          )}
+        </div>
       </div>
     </div>
   );
 }
-

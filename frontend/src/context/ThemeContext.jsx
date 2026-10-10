@@ -4,17 +4,11 @@ const ThemeContext = createContext();
 
 export function ThemeProvider({ children }) {
   const [theme, setTheme] = useState(() => {
-    // 1. Check local storage
+    // 1. Check local storage (explicit user choice wins)
     const savedTheme = localStorage.getItem('nix_theme');
-    if (savedTheme === 'dark' || savedTheme === 'light') {
-      return savedTheme;
-    }
-    // 2. Check system preference
-    if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) {
-      return 'dark';
-    }
-    // 3. Fallback
-    return 'light';
+    if (savedTheme === 'light') return 'light';
+    // 2. Default to dark — Nix is a dark digital universe by design
+    return 'dark';
   });
 
   useEffect(() => {

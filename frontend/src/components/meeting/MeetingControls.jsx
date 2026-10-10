@@ -15,6 +15,10 @@ import {
   Tv,
 } from 'lucide-react';
 
+/**
+ * Nix MeetingControls — room bottom bar
+ * All props are passed through from MeetingRoom; no logic changed.
+ */
 export default function MeetingControls({
   isMicOn,
   onToggleMic,
@@ -40,183 +44,242 @@ export default function MeetingControls({
   onLeaveMeeting,
 }) {
   const handleScreenShareClick = () => {
-    if (isScreenSharing) {
-      onStopScreenShare?.();
-    } else {
-      onStartScreenShare?.();
-    }
+    if (isScreenSharing) onStopScreenShare?.();
+    else onStartScreenShare?.();
   };
 
-  return (
-    <div className="h-20 bg-white/95 dark:bg-slate-950/95 backdrop-blur-md border-t border-slate-200/80 dark:border-slate-800/80 px-4 flex items-center justify-between z-30 shrink-0 select-none">
-      {/* Left filler for centering alignment on desktop */}
-      <div className="hidden md:flex items-center gap-2 w-40">
-        <span className="text-xs text-slate-500 dark:text-slate-400 font-medium">Controls</span>
-      </div>
+  // Base style for icon-only buttons
+  const iconBtn = (active, danger = false) => ({
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+    width: '44px',
+    height: '44px',
+    borderRadius: '14px',
+    border: '1px solid',
+    transition: 'all 0.15s ease',
+    cursor: 'pointer',
+    flexShrink: 0,
+    background: danger && !active
+      ? 'rgba(239, 68, 68, 0.12)'
+      : active
+        ? 'rgba(182, 161, 245, 0.18)'
+        : 'rgba(52, 42, 84, 0.7)',
+    borderColor: danger && !active
+      ? 'rgba(239, 68, 68, 0.25)'
+      : active
+        ? 'rgba(182, 161, 245, 0.3)'
+        : 'rgba(57, 51, 79, 0.7)',
+    color: danger && !active
+      ? '#f87171'
+      : active
+        ? '#B6A1F5'
+        : '#B9B2CD',
+  });
 
-      {/* Center Controls Bar */}
-      <div className="flex items-center gap-2 sm:gap-3 mx-auto">
-        {/* Microphone Toggle */}
+  // Labeled primary control (mic/cam)
+  const primaryBtn = (active, offStyle = false) => ({
+    display: 'flex',
+    flexDirection: 'column',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: '3px',
+    minWidth: '56px',
+    padding: '10px 12px',
+    borderRadius: '14px',
+    border: '1px solid',
+    transition: 'all 0.15s ease',
+    cursor: 'pointer',
+    background: offStyle
+      ? 'rgba(239, 68, 68, 0.15)'
+      : 'rgba(52, 42, 84, 0.7)',
+    borderColor: offStyle
+      ? 'rgba(239, 68, 68, 0.3)'
+      : 'rgba(57, 51, 79, 0.7)',
+    color: offStyle ? '#f87171' : '#B9B2CD',
+  });
+
+  return (
+    <div
+      className="shrink-0 select-none"
+      style={{
+        background: 'rgba(20, 18, 34, 0.95)',
+        backdropFilter: 'blur(20px)',
+        borderTop: '1px solid rgba(57, 51, 79, 0.6)',
+        padding: '12px 20px',
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'space-between',
+        gap: '12px',
+      }}
+    >
+      {/* Left filler */}
+      <div className="hidden md:flex w-32" />
+
+      {/* Center controls */}
+      <div className="flex items-center gap-2 sm:gap-2.5 mx-auto flex-wrap justify-center">
+        {/* Mic */}
         <button
           type="button"
           onClick={onToggleMic}
-          className={`flex flex-col sm:flex-row items-center justify-center gap-1 p-2.5 sm:px-4 sm:py-2.5 rounded-xl text-xs font-semibold transition-all duration-150 focus:outline-none focus:ring-2 focus:ring-offset-2 dark:focus:ring-offset-slate-950 ${
-            isMicOn
-              ? 'bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-100 focus:ring-slate-400'
-              : 'bg-rose-600 hover:bg-rose-700 dark:bg-rose-500 dark:hover:bg-rose-600 text-white focus:ring-rose-500 shadow-sm'
-          }`}
+          style={primaryBtn(isMicOn, !isMicOn)}
           aria-label={isMicOn ? 'Mute microphone' : 'Unmute microphone'}
+          title={isMicOn ? 'Mute' : 'Unmute'}
         >
           {isMicOn ? <Mic className="w-5 h-5" /> : <MicOff className="w-5 h-5" />}
-          <span className="hidden sm:inline">{isMicOn ? 'Mute' : 'Unmuted'}</span>
+          <span style={{ fontSize: '10px', fontWeight: 600, letterSpacing: '0.02em' }}>
+            {isMicOn ? 'Mute' : 'Unmuted'}
+          </span>
         </button>
 
-        {/* Camera Toggle */}
+        {/* Camera */}
         <button
           type="button"
           onClick={onToggleCamera}
-          className={`flex flex-col sm:flex-row items-center justify-center gap-1 p-2.5 sm:px-4 sm:py-2.5 rounded-xl text-xs font-semibold transition-all duration-150 focus:outline-none focus:ring-2 focus:ring-offset-2 dark:focus:ring-offset-slate-950 ${
-            isCameraOn
-              ? 'bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-100 focus:ring-slate-400'
-              : 'bg-rose-600 hover:bg-rose-700 dark:bg-rose-500 dark:hover:bg-rose-600 text-white focus:ring-rose-500 shadow-sm'
-          }`}
+          style={primaryBtn(isCameraOn, !isCameraOn)}
           aria-label={isCameraOn ? 'Turn off camera' : 'Turn on camera'}
+          title={isCameraOn ? 'Stop Video' : 'Start Video'}
         >
           {isCameraOn ? <Video className="w-5 h-5" /> : <VideoOff className="w-5 h-5" />}
-          <span className="hidden sm:inline">{isCameraOn ? 'Stop Video' : 'Start Video'}</span>
+          <span style={{ fontSize: '10px', fontWeight: 600, letterSpacing: '0.02em' }}>
+            {isCameraOn ? 'Video' : 'No Video'}
+          </span>
         </button>
 
-        <div className="h-6 w-px bg-slate-300 dark:bg-slate-800 mx-1 hidden sm:block" />
+        {/* Divider */}
+        <div style={{ width: '1px', height: '36px', background: 'rgba(57, 51, 79, 0.6)', margin: '0 2px' }} className="hidden sm:block" />
 
-        {/* Screen Share Toggle */}
+        {/* Screen share */}
         <button
           type="button"
           id="screen-share-btn"
           onClick={handleScreenShareClick}
-          className={`flex flex-col sm:flex-row items-center justify-center gap-1 p-2.5 sm:px-3.5 sm:py-2.5 rounded-xl text-xs font-semibold transition-all duration-150 focus:outline-none focus:ring-2 focus:ring-offset-2 dark:focus:ring-offset-slate-950 ${
-            isScreenSharing
-              ? 'bg-brand-600 hover:bg-brand-700 text-white shadow-sm ring-2 ring-brand-500/40'
-              : 'bg-slate-100 dark:bg-slate-800/80 hover:bg-slate-200 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 hover:text-slate-900 dark:hover:text-white focus:ring-slate-400'
-          }`}
-          aria-label={isScreenSharing ? 'Stop screen sharing' : 'Share your screen'}
-          title={isScreenSharing ? 'Stop sharing your screen' : 'Share your screen'}
+          style={iconBtn(isScreenSharing)}
+          aria-label={isScreenSharing ? 'Stop sharing' : 'Share screen'}
+          title={isScreenSharing ? 'Stop sharing' : 'Share screen'}
         >
-          {isScreenSharing ? (
-            <ScreenShareOff className="w-5 h-5" />
-          ) : (
-            <ScreenShare className="w-5 h-5" />
-          )}
-          <span className="hidden md:inline">
-            {isScreenSharing ? 'Stop Sharing' : 'Share'}
-          </span>
+          {isScreenSharing ? <ScreenShareOff className="w-5 h-5" /> : <ScreenShare className="w-5 h-5" />}
         </button>
 
-        {/* Participants Panel Toggle */}
+        {/* Participants */}
         <button
           type="button"
           onClick={onToggleParticipants}
-          className={`relative flex flex-col sm:flex-row items-center justify-center gap-1 p-2.5 sm:px-3.5 sm:py-2.5 rounded-xl text-xs font-medium transition-colors focus:outline-none focus:ring-2 focus:ring-brand-500 focus:ring-offset-2 dark:focus:ring-offset-slate-950 ${
-            isParticipantsOpen
-              ? 'bg-brand-600 text-white shadow-sm'
-              : 'bg-slate-100 dark:bg-slate-800/80 hover:bg-slate-200 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 hover:text-slate-900 dark:hover:text-white'
-          }`}
+          style={{ ...iconBtn(isParticipantsOpen), position: 'relative' }}
           aria-label={`Participants (${participantCount})`}
+          title="Participants"
         >
           <Users className="w-5 h-5" />
-          <span className="hidden md:inline">Participants</span>
-          <span className={`text-[10px] font-bold px-1.5 py-0.2 rounded-full ml-0.5 ${
-            isParticipantsOpen ? 'bg-white/20 text-white' : 'bg-slate-700 text-slate-300'
-          }`}>
+          <span
+            style={{
+              position: 'absolute',
+              top: '-4px',
+              right: '-4px',
+              fontSize: '9px',
+              fontWeight: 700,
+              lineHeight: 1,
+              padding: '2px 4px',
+              borderRadius: '9999px',
+              background: isParticipantsOpen ? '#B6A1F5' : '#342A54',
+              color: isParticipantsOpen ? '#171526' : '#B9B2CD',
+              border: '1px solid rgba(57, 51, 79, 0.8)',
+            }}
+          >
             {participantCount}
           </span>
         </button>
 
-        {/* Chat Panel Toggle */}
+        {/* Chat */}
         <button
           type="button"
           onClick={onToggleChat}
-          className={`relative flex items-center justify-center p-2.5 sm:p-3 rounded-xl transition-all duration-150 focus:outline-none focus:ring-2 focus:ring-brand-500 focus:ring-offset-2 dark:focus:ring-offset-slate-950 ${
-            isChatOpen
-              ? 'bg-brand-600 hover:bg-brand-700 text-white shadow-sm'
-              : 'bg-slate-100 dark:bg-slate-800/80 hover:bg-slate-200 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
-          }`}
-          aria-label="Toggle chat"
+          style={{ ...iconBtn(isChatOpen), position: 'relative' }}
+          aria-label="Chat"
           title="Chat"
         >
-          <MessageSquare className="w-5 h-5 sm:w-5 sm:h-5" />
+          <MessageSquare className="w-5 h-5" />
           {hasUnreadChat && !isChatOpen && (
-            <span className="absolute top-1.5 right-1.5 w-2.5 h-2.5 bg-rose-500 border-2 border-slate-900 rounded-full animate-pulse" />
+            <span
+              style={{
+                position: 'absolute',
+                top: '6px',
+                right: '6px',
+                width: '8px',
+                height: '8px',
+                borderRadius: '50%',
+                background: '#f87171',
+                border: '1.5px solid rgba(20, 18, 34, 0.95)',
+              }}
+            />
           )}
         </button>
 
-        {/* File Share Toggle */}
+        {/* Files */}
         <button
           type="button"
           onClick={onToggleFilePanel}
-          className={`relative flex items-center justify-center p-2.5 sm:p-3 rounded-xl transition-all duration-150 focus:outline-none focus:ring-2 focus:ring-brand-500 focus:ring-offset-2 dark:focus:ring-offset-slate-950 ${
-            isFilePanelOpen
-              ? 'bg-brand-600 hover:bg-brand-700 text-white shadow-sm'
-              : 'bg-slate-100 dark:bg-slate-800/80 hover:bg-slate-200 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
-          }`}
-          aria-label="Toggle shared files"
-          title="Shared Files"
+          style={iconBtn(isFilePanelOpen)}
+          aria-label="Shared files"
+          title="Files"
         >
-          <Paperclip className="w-5 h-5 sm:w-5 sm:h-5" />
+          <Paperclip className="w-5 h-5" />
         </button>
 
-        {/* Whiteboard Toggle */}
+        {/* Whiteboard */}
         <button
           type="button"
           onClick={onToggleWhiteboard}
-          className={`relative flex items-center justify-center p-2.5 sm:p-3 rounded-xl transition-all duration-150 focus:outline-none focus:ring-2 focus:ring-brand-500 focus:ring-offset-2 dark:focus:ring-offset-slate-950 ${
-            isWhiteboardOpen
-              ? 'bg-brand-600 hover:bg-brand-700 text-white shadow-sm'
-              : 'bg-slate-100 dark:bg-slate-800/80 hover:bg-slate-200 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
-          }`}
-          aria-label="Toggle Whiteboard"
+          style={iconBtn(isWhiteboardOpen)}
+          aria-label="Whiteboard"
           title="Whiteboard"
         >
-          <Pen className="w-5 h-5 sm:w-5 sm:h-5" />
+          <Pen className="w-5 h-5" />
         </button>
 
-        {/* Watch Together Toggle */}
+        {/* Watch Together */}
         <button
           type="button"
           onClick={onToggleWatchTogether}
-          className={`relative flex items-center justify-center p-2.5 sm:p-3 rounded-xl transition-all duration-150 focus:outline-none focus:ring-2 focus:ring-brand-500 focus:ring-offset-2 dark:focus:ring-offset-slate-950 ${
-            isWatchTogetherOpen
-              ? 'bg-brand-600 hover:bg-brand-700 text-white shadow-sm'
-              : 'bg-slate-100 dark:bg-slate-800/80 hover:bg-slate-200 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
-          }`}
-          aria-label="Toggle Watch Together"
+          style={iconBtn(isWatchTogetherOpen)}
+          aria-label="Watch Together"
           title="Watch Together"
         >
-          <Tv className="w-5 h-5 sm:w-5 sm:h-5" />
+          <Tv className="w-5 h-5" />
         </button>
 
-        {/* More Options Dropdown Trigger */}
+        {/* More */}
         <div className="relative">
           <button
             type="button"
             onClick={onToggleMore}
-            className={`p-2.5 sm:p-2.5 rounded-xl text-xs font-medium transition-colors focus:outline-none focus:ring-2 focus:ring-slate-500 focus:ring-offset-2 dark:focus:ring-offset-slate-950 ${
-              isMoreOpen
-                ? 'bg-slate-200 dark:bg-slate-700 text-slate-900 dark:text-white'
-                : 'bg-slate-100 dark:bg-slate-800/80 hover:bg-slate-200 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-200 hover:text-slate-900 dark:hover:text-white'
-            }`}
+            style={iconBtn(isMoreOpen)}
             aria-label="More options"
+            title="More"
           >
             <MoreVertical className="w-5 h-5" />
           </button>
         </div>
       </div>
 
-      {/* Right Leave Button */}
-      <div className="flex items-center justify-end w-auto sm:w-40">
+      {/* Right: Leave button */}
+      <div className="flex items-center justify-end w-auto sm:w-32">
         <button
           type="button"
           onClick={onLeaveMeeting}
-          className="flex items-center gap-2 px-3 sm:px-4 py-2.5 rounded-xl bg-rose-500 dark:bg-rose-600 hover:bg-rose-600 dark:hover:bg-rose-700 text-white text-xs font-bold transition-all shadow-sm focus:outline-none focus:ring-2 focus:ring-rose-500 focus:ring-offset-2 dark:focus:ring-offset-slate-950"
+          className="flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold transition-all focus:outline-none focus-visible:ring-2 focus-visible:ring-rose-500"
+          style={{
+            background: 'rgba(239, 68, 68, 0.15)',
+            border: '1px solid rgba(239, 68, 68, 0.3)',
+            color: '#f87171',
+          }}
+          onMouseEnter={e => {
+            e.currentTarget.style.background = 'rgba(239, 68, 68, 0.25)';
+            e.currentTarget.style.borderColor = 'rgba(239, 68, 68, 0.45)';
+          }}
+          onMouseLeave={e => {
+            e.currentTarget.style.background = 'rgba(239, 68, 68, 0.15)';
+            e.currentTarget.style.borderColor = 'rgba(239, 68, 68, 0.3)';
+          }}
           aria-label="Leave meeting"
         >
           <PhoneOff className="w-4 h-4" />

@@ -1,6 +1,5 @@
 import React from 'react';
 import { Pen, Eraser, Undo, Trash2, X } from 'lucide-react';
-import Button from '../common/Button';
 
 export default function WhiteboardControls({
   color,
@@ -14,40 +13,59 @@ export default function WhiteboardControls({
   onClose,
 }) {
   const colors = [
-    '#ffffff', // White
-    '#ef4444', // Red
-    '#f59e0b', // Amber
-    '#10b981', // Emerald
-    '#3b82f6', // Blue
-    '#8b5cf6', // Violet
-    '#ec4899', // Pink
+    '#D9D1FF', // Light lavender
+    '#F4C9DA', // Pink
+    '#f87171', // Rose
+    '#fcd34d', // Amber
+    '#6ee7b7', // Emerald
+    '#93c5fd', // Blue
+    '#c4b5fd', // Violet
+    '#ffffff',  // White
   ];
 
+  const divider = (
+    <div
+      className="h-8 w-px mx-1 shrink-0"
+      style={{ background: 'rgba(57, 51, 79, 0.8)' }}
+    />
+  );
+
+  const toolBtn = (active, onClick, Icon, title) => (
+    <button
+      onClick={onClick}
+      className="p-2 rounded-lg transition-all"
+      style={{
+        background: active ? 'rgba(182, 161, 245, 0.2)' : 'transparent',
+        border: active ? '1px solid rgba(182, 161, 245, 0.3)' : '1px solid transparent',
+        color: active ? '#B6A1F5' : '#B9B2CD',
+      }}
+      onMouseEnter={e => { if (!active) { e.currentTarget.style.background = 'rgba(52, 42, 84, 0.6)'; e.currentTarget.style.color = '#F8F3FF'; } }}
+      onMouseLeave={e => { if (!active) { e.currentTarget.style.background = 'transparent'; e.currentTarget.style.color = '#B9B2CD'; } }}
+      title={title}
+    >
+      <Icon className="w-4 h-4" />
+    </button>
+  );
+
   return (
-    <div className="absolute bottom-24 left-1/2 -translate-x-1/2 flex items-center gap-2 bg-white/90 dark:bg-slate-900/95 backdrop-blur-md border border-slate-200/80 dark:border-slate-700/80 p-2 rounded-2xl shadow-xl z-50">
-      
-      {/* Tools */}
-      <div className="flex items-center gap-1 bg-slate-100 dark:bg-slate-800/50 p-1 rounded-xl">
-        <button
-          onClick={() => setMode('draw')}
-          className={`p-2 rounded-lg transition-colors ${mode === 'draw' ? 'bg-brand-600 text-white' : 'text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200 hover:bg-slate-200 dark:hover:bg-slate-700'}`}
-          title="Pen (Draw)"
-        >
-          <Pen className="w-5 h-5" />
-        </button>
-        <button
-          onClick={() => setMode('erase')}
-          className={`p-2 rounded-lg transition-colors ${mode === 'erase' ? 'bg-brand-600 text-white' : 'text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200 hover:bg-slate-200 dark:hover:bg-slate-700'}`}
-          title="Eraser"
-        >
-          <Eraser className="w-5 h-5" />
-        </button>
+    <div
+      className="absolute bottom-24 left-1/2 -translate-x-1/2 flex items-center gap-1.5 p-2 rounded-2xl z-50 backdrop-blur-xl"
+      style={{
+        background: 'rgba(28, 24, 42, 0.95)',
+        border: '1px solid rgba(57, 51, 79, 0.8)',
+        boxShadow: '0 8px 32px rgba(23, 21, 38, 0.8)',
+      }}
+    >
+      {/* Draw / Erase Tools */}
+      <div className="flex items-center gap-1">
+        {toolBtn(mode === 'draw', () => setMode('draw'), Pen, 'Draw')}
+        {toolBtn(mode === 'erase', () => setMode('erase'), Eraser, 'Erase')}
       </div>
 
-      <div className="w-px h-8 bg-slate-200 dark:bg-slate-700/80 mx-1"></div>
+      {divider}
 
-      {/* Colors */}
-      <div className="flex items-center gap-1.5 px-1">
+      {/* Color Swatches */}
+      <div className="flex items-center gap-1 px-1">
         {colors.map((c) => (
           <button
             key={c}
@@ -55,59 +73,67 @@ export default function WhiteboardControls({
               setColor(c);
               if (mode === 'erase') setMode('draw');
             }}
-            className={`w-6 h-6 rounded-full border-2 transition-transform ${color === c && mode === 'draw' ? 'border-brand-500 scale-110 shadow-sm shadow-brand-500/20' : 'border-slate-200 dark:border-transparent hover:scale-110'}`}
-            style={{ backgroundColor: c }}
-            title={`Color ${c}`}
+            className="w-5 h-5 rounded-full transition-all duration-150"
+            style={{
+              backgroundColor: c,
+              boxShadow:
+                color === c && mode === 'draw'
+                  ? `0 0 0 2px #171526, 0 0 0 3.5px ${c}`
+                  : 'none',
+              transform: color === c && mode === 'draw' ? 'scale(1.2)' : 'scale(1)',
+              border: '1px solid rgba(255, 255, 255, 0.1)',
+            }}
+            title={c}
           />
         ))}
       </div>
 
-      <div className="w-px h-8 bg-slate-200 dark:bg-slate-700/80 mx-1"></div>
+      {divider}
 
-      {/* Size Slider */}
-      <div className="flex items-center px-2 min-w-[80px]">
+      {/* Brush Size */}
+      <div className="flex items-center px-2" style={{ minWidth: '80px' }}>
         <input
           type="range"
           min="1"
           max="20"
           value={brushSize}
           onChange={(e) => setBrushSize(parseInt(e.target.value, 10))}
-          className="w-full h-1.5 bg-slate-300 dark:bg-slate-700 rounded-lg appearance-none cursor-pointer accent-brand-500"
-          title="Brush Size"
+          className="w-full h-1.5 rounded-lg cursor-pointer"
+          style={{ accentColor: '#B6A1F5', background: 'rgba(57, 51, 79, 0.8)' }}
+          title="Brush size"
         />
       </div>
 
-      <div className="w-px h-8 bg-slate-200 dark:bg-slate-700/80 mx-1"></div>
+      {divider}
 
       {/* Actions */}
       <div className="flex items-center gap-1">
-        <button
-          onClick={onUndo}
-          className="p-2 text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg transition-colors"
-          title="Undo last stroke"
-        >
-          <Undo className="w-5 h-5" />
-        </button>
+        {toolBtn(false, onUndo, Undo, 'Undo')}
         <button
           onClick={onClear}
-          className="p-2 text-slate-500 dark:text-slate-400 hover:text-rose-500 dark:hover:text-rose-400 hover:bg-rose-50 dark:hover:bg-slate-800 rounded-lg transition-colors"
-          title="Clear Board"
+          className="p-2 rounded-lg transition-all"
+          style={{ color: '#B9B2CD' }}
+          onMouseEnter={e => { e.currentTarget.style.color = '#f87171'; e.currentTarget.style.background = 'rgba(239, 68, 68, 0.1)'; }}
+          onMouseLeave={e => { e.currentTarget.style.color = '#B9B2CD'; e.currentTarget.style.background = 'transparent'; }}
+          title="Clear board"
         >
-          <Trash2 className="w-5 h-5" />
+          <Trash2 className="w-4 h-4" />
         </button>
       </div>
 
-      <div className="w-px h-8 bg-slate-200 dark:bg-slate-700/80 mx-1"></div>
-      
+      {divider}
+
       {/* Close */}
       <button
         onClick={onClose}
-        className="p-2 text-slate-500 dark:text-slate-400 hover:text-rose-500 dark:hover:text-rose-400 hover:bg-rose-50 dark:hover:bg-slate-800 rounded-lg transition-colors"
-        title="Close Whiteboard"
+        className="p-2 rounded-lg transition-all"
+        style={{ color: '#B9B2CD' }}
+        onMouseEnter={e => { e.currentTarget.style.color = '#f87171'; e.currentTarget.style.background = 'rgba(239, 68, 68, 0.1)'; }}
+        onMouseLeave={e => { e.currentTarget.style.color = '#B9B2CD'; e.currentTarget.style.background = 'transparent'; }}
+        title="Close whiteboard"
       >
-        <X className="w-5 h-5" />
+        <X className="w-4 h-4" />
       </button>
-
     </div>
   );
 }

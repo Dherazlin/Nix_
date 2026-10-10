@@ -2,25 +2,16 @@ import React, { useEffect, useState } from 'react';
 import { X } from 'lucide-react';
 
 /**
- * Shared SidePanel wrapper for meeting components (Chat, Participants, Files).
- * Enforces unified Meet Hour-inspired structure, spacing, dark mode, and animations.
+ * Nix SidePanel — shared meeting side panel wrapper (Chat, Participants, Files)
  */
-export default function SidePanel({
-  isOpen,
-  onClose,
-  title,
-  icon: Icon,
-  children,
-  footer,
-}) {
+export default function SidePanel({ isOpen, onClose, title, icon: Icon, children, footer }) {
   const [shouldRender, setShouldRender] = useState(isOpen);
 
-  // Unmount delay for smooth exit animation
   useEffect(() => {
     if (isOpen) {
       setShouldRender(true);
     } else {
-      const timer = setTimeout(() => setShouldRender(false), 200); // match transition duration
+      const timer = setTimeout(() => setShouldRender(false), 220);
       return () => clearTimeout(timer);
     }
   }, [isOpen]);
@@ -29,33 +20,44 @@ export default function SidePanel({
 
   return (
     <div
-      className={`absolute inset-y-0 right-0 md:relative w-full md:w-[320px] lg:w-[360px] flex flex-col bg-white dark:bg-[#181A22] border-l border-slate-200 dark:border-slate-800/80 shadow-2xl md:shadow-none z-30 transition-transform duration-200 ease-out transform ${
-        isOpen ? 'translate-x-0' : 'translate-x-full md:translate-x-0 md:hidden'
+      className={`absolute inset-y-0 right-0 md:relative w-full md:w-[300px] lg:w-[340px] flex flex-col z-30 transition-all duration-200 ease-out transform ${
+        isOpen ? 'translate-x-0 opacity-100' : 'translate-x-full opacity-0 md:translate-x-0 md:hidden'
       }`}
+      style={{
+        background: 'rgba(23, 21, 38, 0.95)',
+        backdropFilter: 'blur(20px)',
+        borderLeft: '1px solid rgba(57, 51, 79, 0.7)',
+      }}
     >
       {/* Header */}
-      <div className="flex items-center justify-between px-4 py-3 border-b border-slate-100 dark:border-slate-800/80 bg-slate-50/50 dark:bg-transparent">
+      <div
+        className="flex items-center justify-between px-4 py-3.5 shrink-0"
+        style={{ borderBottom: '1px solid rgba(57, 51, 79, 0.5)' }}
+      >
         <div className="flex items-center gap-2">
-          {Icon && <Icon className="w-4 h-4 text-slate-500 dark:text-slate-400" />}
-          <h2 className="text-sm font-semibold text-slate-800 dark:text-slate-200">{title}</h2>
+          {Icon && <Icon className="w-4 h-4 text-nix-violet" />}
+          <h2 className="text-sm font-semibold text-nix-text">{title}</h2>
         </div>
         <button
           onClick={onClose}
-          className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-200 dark:hover:text-slate-200 dark:hover:bg-slate-800 transition-colors focus:outline-none focus:ring-2 focus:ring-brand-500"
+          className="p-1.5 rounded-lg text-nix-muted hover:text-nix-text hover:bg-nix-surface transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-nix-lavender"
           aria-label={`Close ${title}`}
         >
           <X className="w-4 h-4" />
         </button>
       </div>
 
-      {/* Content Area */}
-      <div className="flex-1 overflow-y-auto dark-scroll p-4 flex flex-col">
+      {/* Content */}
+      <div className="flex-1 overflow-y-auto p-4 flex flex-col" style={{ scrollbarWidth: 'thin', scrollbarColor: 'rgba(57, 51, 79, 0.8) transparent' }}>
         {children}
       </div>
 
-      {/* Optional Sticky Footer (e.g. Chat Input) */}
+      {/* Footer */}
       {footer && (
-        <div className="p-3 border-t border-slate-100 dark:border-slate-800/80 bg-white dark:bg-[#181A22]">
+        <div
+          className="p-3 shrink-0"
+          style={{ borderTop: '1px solid rgba(57, 51, 79, 0.5)' }}
+        >
           {footer}
         </div>
       )}

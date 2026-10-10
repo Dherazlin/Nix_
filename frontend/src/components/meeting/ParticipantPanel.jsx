@@ -1,15 +1,10 @@
 import React, { useState } from 'react';
 import { Search, Mic, MicOff, Video, VideoOff, Crown, Users } from 'lucide-react';
 import Avatar from '../common/Avatar';
-import Badge from '../common/Badge';
 import EmptyState from '../common/EmptyState';
 import SidePanel from './SidePanel';
 
-export default function ParticipantPanel({
-  isOpen,
-  onClose,
-  participants = [],
-}) {
+export default function ParticipantPanel({ isOpen, onClose, participants = [] }) {
   const [searchQuery, setSearchQuery] = useState('');
 
   if (!isOpen) return null;
@@ -22,41 +17,43 @@ export default function ParticipantPanel({
     <SidePanel
       isOpen={isOpen}
       onClose={onClose}
-      title={`Participants (${participants.length})`}
+      title={`People · ${participants.length}`}
       icon={Users}
       footer={
-        <div className="text-[11px] text-slate-500 text-center">
-          Real-time participant presence powered by FastAPI WebSocket
-        </div>
+        <p className="text-[10px] text-nix-muted/50 text-center">
+          Real-time presence via WebSocket
+        </p>
       }
     >
-      {/* Search Bar */}
+      {/* Search */}
       <div className="mb-3 shrink-0">
         <div className="relative">
-          <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-slate-500" />
+          <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-nix-muted/50" />
           <input
             type="search"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Search participants..."
-            className="w-full pl-8 pr-3 py-1.5 bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-xs text-slate-900 dark:text-slate-200 placeholder-slate-400 focus:outline-none focus:ring-1 focus:ring-brand-500 focus:border-brand-500"
+            placeholder="Search people…"
+            className="w-full pl-8 pr-3 py-2 rounded-xl text-xs text-nix-text placeholder-nix-muted/50 focus:outline-none transition-all"
+            style={{
+              background: 'rgba(52, 42, 84, 0.5)',
+              border: '1px solid rgba(57, 51, 79, 0.6)',
+            }}
+            onFocus={e => { e.target.style.borderColor = 'rgba(182, 161, 245, 0.4)'; }}
+            onBlur={e => { e.target.style.borderColor = 'rgba(57, 51, 79, 0.6)'; }}
             aria-label="Filter participants"
           />
         </div>
       </div>
 
-      {/* Participant List */}
-      <div className="flex-1 space-y-1">
+      {/* List */}
+      <div className="flex-1 space-y-0.5">
         {filtered.length === 0 ? (
           <EmptyState
             icon={Users}
-            title="No participants found"
-            description={
-              searchQuery
-                ? `No participant matching "${searchQuery}"`
-                : 'No participants currently in room.'
-            }
-            className="bg-transparent border-transparent text-slate-400 dark:text-slate-500 py-6"
+            title="No one found"
+            description={searchQuery ? `No match for "${searchQuery}"` : 'No participants yet.'}
+            className="border-transparent bg-transparent py-6"
           />
         ) : (
           filtered.map((participant) => {
@@ -67,7 +64,10 @@ export default function ParticipantPanel({
             return (
               <div
                 key={participant.socketId || participant.userId || participant.id}
-                className="flex items-center justify-between p-2 rounded-xl hover:bg-slate-50 dark:hover:bg-slate-800/70 transition-colors"
+                className="flex items-center justify-between p-2.5 rounded-xl transition-colors"
+                style={{ cursor: 'default' }}
+                onMouseEnter={e => { e.currentTarget.style.background = 'rgba(52, 42, 84, 0.5)'; }}
+                onMouseLeave={e => { e.currentTarget.style.background = 'transparent'; }}
               >
                 <div className="flex items-center gap-2.5 min-w-0">
                   <Avatar
@@ -79,19 +79,17 @@ export default function ParticipantPanel({
                   />
                   <div className="min-w-0">
                     <div className="flex items-center gap-1.5">
-                      <span className="text-xs font-semibold text-slate-800 dark:text-slate-200 truncate">
+                      <span className="text-xs font-semibold text-nix-text truncate">
                         {cleanName}
                       </span>
                       {participant.isSelf && (
-                        <span className="text-[11px] font-normal text-slate-400 shrink-0">
-                          (You)
-                        </span>
+                        <span className="text-[10px] text-nix-muted shrink-0">(You)</span>
                       )}
                       {participant.isHost && (
-                        <Crown className="w-3 h-3 text-amber-500 dark:text-amber-400 shrink-0" title="Host" />
+                        <Crown className="w-3 h-3 text-amber-400 shrink-0" title="Host" />
                       )}
                     </div>
-                    <span className="text-[10px] text-slate-500 dark:text-slate-400">
+                    <span className="text-[10px] text-nix-muted">
                       {participant.isHost
                         ? 'Host'
                         : participant.role || (participant.isSelf ? 'Member' : 'Participant')}
@@ -99,23 +97,35 @@ export default function ParticipantPanel({
                   </div>
                 </div>
 
-                {/* Status Icons */}
-                <div className="flex items-center gap-1.5 shrink-0">
+                {/* Mic/Cam state icons */}
+                <div className="flex items-center gap-1 shrink-0">
                   <div
-                    className={`p-1 rounded-md ${
-                      participant.isMicOn ? 'text-slate-400 dark:text-slate-500' : 'text-rose-500 dark:text-rose-400 bg-rose-50 dark:bg-rose-500/10'
-                    }`}
-                    title={participant.isMicOn ? 'Mic On' : 'Mic Muted'}
+                    className="p-1 rounded-lg"
+                    style={{
+                      background: participant.isMicOn ? 'transparent' : 'rgba(239, 68, 68, 0.1)',
+                      color: participant.isMicOn ? 'rgba(185, 178, 205, 0.5)' : '#f87171',
+                    }}
+                    title={participant.isMicOn ? 'Mic on' : 'Muted'}
                   >
-                    {participant.isMicOn ? <Mic className="w-3.5 h-3.5" /> : <MicOff className="w-3.5 h-3.5" />}
+                    {participant.isMicOn ? (
+                      <Mic className="w-3 h-3" />
+                    ) : (
+                      <MicOff className="w-3 h-3" />
+                    )}
                   </div>
                   <div
-                    className={`p-1 rounded-md ${
-                      participant.isCameraOn ? 'text-slate-400 dark:text-slate-500' : 'text-rose-500 dark:text-rose-400 bg-rose-50 dark:bg-rose-500/10'
-                    }`}
-                    title={participant.isCameraOn ? 'Camera On' : 'Camera Off'}
+                    className="p-1 rounded-lg"
+                    style={{
+                      background: participant.isCameraOn ? 'transparent' : 'rgba(239, 68, 68, 0.1)',
+                      color: participant.isCameraOn ? 'rgba(185, 178, 205, 0.5)' : '#f87171',
+                    }}
+                    title={participant.isCameraOn ? 'Camera on' : 'Camera off'}
                   >
-                    {participant.isCameraOn ? <Video className="w-3.5 h-3.5" /> : <VideoOff className="w-3.5 h-3.5" />}
+                    {participant.isCameraOn ? (
+                      <Video className="w-3 h-3" />
+                    ) : (
+                      <VideoOff className="w-3 h-3" />
+                    )}
                   </div>
                 </div>
               </div>

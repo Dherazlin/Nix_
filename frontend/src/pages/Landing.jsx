@@ -1,62 +1,119 @@
-import React from 'react';
+import React, { useEffect, useRef } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import {
-  Video,
-  ScreenShare,
-  FileText,
-  PenTool,
-  Shield,
-  ArrowRight,
-  CheckCircle2,
-  Users,
-  Mic,
-  Sparkles,
-} from 'lucide-react';
+import { ArrowRight, Sparkles, Users, Tv, Mic, Star } from 'lucide-react';
 import Button from '../components/common/Button';
+
+const features = [
+  {
+    icon: Mic,
+    title: 'Voice Rooms',
+    description: 'Crystal-clear voice chat with WebRTC — talk to your people like you\'re in the same room.',
+  },
+  {
+    icon: Tv,
+    title: 'Watch Together',
+    description: 'Stream any video in perfect sync. React, laugh, and discover things together in real time.',
+  },
+  {
+    icon: Users,
+    title: 'Nooks',
+    description: 'Your own persistent digital spaces to hang out, collaborate, and create with friends.',
+  },
+  {
+    icon: Sparkles,
+    title: 'Alive & Connected',
+    description: 'Real-time presence, live member activity, and seamless room state synchronized across everyone.',
+  },
+];
+
+const NixLogoMark = ({ size = 24 }) => (
+  <svg width={size} height={size} viewBox="0 0 24 24" fill="none">
+    <path d="M5 3l14 9-14 9V3z" fill="currentColor" />
+  </svg>
+);
 
 export default function Landing() {
   const navigate = useNavigate();
+  const canvasRef = useRef(null);
 
-  const features = [
-    {
-      icon: Video,
-      title: 'Crystal Clear Video',
-      description: 'Adaptive layout optimized for 1-on-1 calls and large team discussions with zero clutter.',
-    },
-    {
-      icon: ScreenShare,
-      title: 'Instant Screen Sharing',
-      description: 'Share presentations, application windows, or browser tabs smoothly with your teammates.',
-    },
-    {
-      icon: PenTool,
-      title: 'Collaborative Whiteboard',
-      description: 'Brainstorm ideas, sketch architecture, and map workflows together in real time.',
-    },
-    {
-      icon: FileText,
-      title: 'Secure File Sharing',
-      description: 'Exchange project files, meeting notes, and attachments directly within your sessions.',
-    },
-  ];
+  // Animated star field
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const ctx = canvas.getContext('2d');
+    let animFrame;
+
+    const resize = () => {
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+    };
+    resize();
+    window.addEventListener('resize', resize);
+
+    const stars = Array.from({ length: 80 }, () => ({
+      x: Math.random() * canvas.width,
+      y: Math.random() * canvas.height,
+      r: Math.random() * 1.2 + 0.2,
+      opacity: Math.random() * 0.5 + 0.1,
+      speed: Math.random() * 0.3 + 0.05,
+      phase: Math.random() * Math.PI * 2,
+    }));
+
+    let t = 0;
+    const draw = () => {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      t += 0.008;
+      stars.forEach((s) => {
+        const opacity = s.opacity * (0.6 + 0.4 * Math.sin(t * s.speed + s.phase));
+        ctx.beginPath();
+        ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+        ctx.fillStyle = `rgba(182, 161, 245, ${opacity})`;
+        ctx.fill();
+      });
+      animFrame = requestAnimationFrame(draw);
+    };
+    draw();
+
+    return () => {
+      cancelAnimationFrame(animFrame);
+      window.removeEventListener('resize', resize);
+    };
+  }, []);
 
   return (
-    <div className="min-h-screen bg-white dark:bg-slate-950 flex flex-col justify-between selection:bg-brand-500 selection:text-white transition-colors duration-300">
-      {/* Navigation Bar */}
-      <header className="fixed top-0 w-full z-50 bg-white/80 dark:bg-slate-950/80 backdrop-blur-md border-b border-slate-200/80 dark:border-slate-800/80 transition-colors">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
-          <div className="flex items-center gap-2.5">
-            <div className="w-9 h-9 rounded-xl bg-brand-600 text-white flex items-center justify-center shadow-sm">
-              <Video className="w-5 h-5" />
+    <div className="min-h-screen bg-nix-bg flex flex-col relative overflow-x-hidden">
+      {/* Star canvas */}
+      <canvas
+        ref={canvasRef}
+        className="fixed inset-0 pointer-events-none"
+        style={{ zIndex: 0, opacity: 0.7 }}
+        aria-hidden="true"
+      />
+
+      {/* Ambient orbs */}
+      <div className="fixed top-0 left-1/4 w-[500px] h-[500px] rounded-full pointer-events-none" style={{ background: 'radial-gradient(circle, rgba(137, 117, 201, 0.08) 0%, transparent 70%)', zIndex: 0 }} />
+      <div className="fixed bottom-0 right-1/4 w-[400px] h-[400px] rounded-full pointer-events-none" style={{ background: 'radial-gradient(circle, rgba(244, 201, 218, 0.06) 0%, transparent 70%)', zIndex: 0 }} />
+
+      {/* ── Navigation ── */}
+      <header
+        className="relative z-30 fixed top-0 w-full"
+        style={{
+          background: 'rgba(23, 21, 38, 0.8)',
+          backdropFilter: 'blur(20px)',
+          borderBottom: '1px solid rgba(57, 51, 79, 0.4)',
+        }}
+      >
+        <div className="max-w-6xl mx-auto px-5 h-16 flex items-center justify-between">
+          <Link to="/" className="flex items-center gap-2.5 group">
+            <div className="w-8 h-8 rounded-xl bg-nix-lavender-grad flex items-center justify-center text-nix-bg shadow-nix-glow">
+              <NixLogoMark size={16} />
             </div>
-            <span className="font-bold text-lg text-slate-900 dark:text-white tracking-tight">Nix</span>
-          </div>
+            <span className="font-display font-bold text-nix-text tracking-tight text-base">Nix</span>
+          </Link>
 
           <div className="flex items-center gap-3">
             <Link to="/login">
-              <Button variant="ghost" size="sm" className="text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800">
-                Sign In
-              </Button>
+              <Button variant="ghost" size="sm">Sign In</Button>
             </Link>
             <Link to="/register">
               <Button variant="primary" size="sm" icon={ArrowRight} iconPosition="right">
@@ -67,168 +124,241 @@ export default function Landing() {
         </div>
       </header>
 
-      {/* Hero Section */}
-      <main className="flex-1 w-full max-w-7xl mx-auto px-4 sm:px-6 flex flex-col items-center justify-center text-center min-h-screen pt-20 pb-16">
-        {/* Top Tagline Badge */}
-        <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-brand-50 dark:bg-brand-500/10 border border-brand-200/80 dark:border-brand-500/20 text-brand-700 dark:text-brand-300 text-xs sm:text-sm font-semibold mb-8 animate-in fade-in slide-in-from-bottom-4 duration-500">
-          <Sparkles className="w-4 h-4 text-brand-600 dark:text-brand-400" />
-          <span>Modern Team Communication & Meetings</span>
-        </div>
-
-        {/* Primary Headline */}
-        <h1 className="text-4xl sm:text-6xl lg:text-7xl font-extrabold text-slate-900 dark:text-white tracking-tight max-w-5xl leading-[1.1] mb-6 animate-in fade-in slide-in-from-bottom-6 duration-700 delay-100">
-          One place for meetings, collaboration and communication.
-        </h1>
-
-        <p className="text-base sm:text-lg lg:text-xl text-slate-600 dark:text-slate-400 max-w-3xl mb-12 leading-relaxed animate-in fade-in slide-in-from-bottom-8 duration-700 delay-200">
-          Experience frictionless video calls with the intuitive navigation of everyday chat apps and the reliable controls of modern conferencing tools.
-        </p>
-
-        {/* CTA Buttons */}
-        <div className="flex flex-col sm:flex-row items-center gap-4 mb-20 w-full sm:w-auto animate-in fade-in slide-in-from-bottom-10 duration-700 delay-300">
-          <Button
-            size="lg"
-            variant="primary"
-            onClick={() => navigate('/dashboard')}
-            icon={ArrowRight}
-            iconPosition="right"
-            className="w-full sm:w-auto shadow-lg shadow-brand-500/20 dark:shadow-brand-500/10 text-base py-3.5 px-8"
+      {/* ── Hero ── */}
+      <main className="relative z-10 flex-1 flex flex-col">
+        <section className="flex-1 flex flex-col items-center justify-center text-center pt-32 pb-24 px-5">
+          {/* Eyebrow badge */}
+          <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full mb-8 animate-fade-in"
+            style={{
+              background: 'rgba(182, 161, 245, 0.08)',
+              border: '1px solid rgba(182, 161, 245, 0.2)',
+            }}
           >
-            Launch Dashboard
-          </Button>
-          <Button
-            size="lg"
-            variant="outline"
-            onClick={() => navigate('/meeting/new')}
-            icon={Video}
-            className="w-full sm:w-auto bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 text-base py-3.5 px-8"
-          >
-            Instant Meeting
-          </Button>
-        </div>
-
-        {/* Visual Meeting Room Interface Mock Preview */}
-        <div className="w-full max-w-5xl rounded-3xl bg-slate-900 dark:bg-slate-950 p-2 sm:p-4 shadow-2xl dark:shadow-brand-900/10 border border-slate-800 text-left mb-20 relative group animate-in fade-in slide-in-from-bottom-12 duration-700 delay-500 overflow-hidden">
-          {/* Subtle top glow in dark mode */}
-          <div className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-brand-500/50 to-transparent opacity-0 dark:opacity-100" />
-          
-          {/* Mock Window Top Bar */}
-          <div className="h-10 px-4 bg-slate-800/90 dark:bg-slate-900/90 rounded-2xl flex items-center justify-between text-xs text-slate-300 mb-4 border border-slate-700/50">
-            <div className="flex items-center gap-2">
-              <span className="w-3 h-3 rounded-full bg-rose-500" />
-              <span className="w-3 h-3 rounded-full bg-amber-500" />
-              <span className="w-3 h-3 rounded-full bg-emerald-500" />
-              <span className="ml-3 font-mono text-xs text-slate-400">Nix Live Nook: NIX-8492</span>
-            </div>
-            <div className="flex items-center gap-2 text-xs text-slate-400">
-              <span className="inline-block w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse" />
-              <span>4 Participants</span>
-            </div>
+            <Star className="w-3.5 h-3.5 text-nix-lavender" />
+            <span className="text-xs font-semibold text-nix-lavender tracking-wide">Your social universe awaits</span>
           </div>
 
-          {/* 4 Mock Participant Tiles */}
-          <div className="grid grid-cols-2 gap-3 sm:gap-4 aspect-video max-h-[480px]">
-            <div className="relative rounded-2xl bg-slate-950 border border-brand-500/80 ring-2 ring-brand-500/30 overflow-hidden flex items-center justify-center">
-              <img
-                src="https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=800&auto=format&fit=crop&q=80"
-                alt="Sarah Chen"
-                className="w-full h-full object-cover"
-              />
-              <div className="absolute top-3 left-3 px-2.5 py-1 rounded-md bg-brand-500 text-white text-[11px] font-bold shadow-sm">
-                Speaking
+          {/* Headline */}
+          <h1
+            className="font-display font-bold text-5xl sm:text-7xl lg:text-8xl text-nix-text max-w-4xl leading-[1.05] mb-6 animate-slide-up tracking-tight"
+            style={{ animationDelay: '0.1s' }}
+          >
+            A place to
+            <br />
+            <span className="text-gradient-lavender">hang out</span>
+            <br />
+            together
+          </h1>
+
+          <p
+            className="text-base sm:text-lg text-nix-muted max-w-xl mb-12 leading-relaxed animate-slide-up"
+            style={{ animationDelay: '0.2s' }}
+          >
+            Nix is your intimate corner of the internet — a universe of cozy spaces where you can
+            talk, watch, and just exist with the people you love.
+          </p>
+
+          {/* CTAs */}
+          <div
+            className="flex flex-col sm:flex-row items-center gap-3 mb-20 w-full sm:w-auto animate-slide-up"
+            style={{ animationDelay: '0.3s' }}
+          >
+            <Button
+              size="lg"
+              variant="primary"
+              onClick={() => navigate('/register')}
+              icon={ArrowRight}
+              iconPosition="right"
+              className="w-full sm:w-auto text-sm"
+            >
+              Create your universe
+            </Button>
+            <Button
+              size="lg"
+              variant="outline"
+              onClick={() => navigate('/login')}
+              className="w-full sm:w-auto text-sm"
+            >
+              Sign in
+            </Button>
+          </div>
+
+          {/* Hero visual — abstract Nook preview */}
+          <div
+            className="w-full max-w-3xl rounded-2xl overflow-hidden animate-slide-up relative"
+            style={{
+              animationDelay: '0.4s',
+              background: 'linear-gradient(145deg, #28233C 0%, #231e38 100%)',
+              border: '1px solid rgba(57, 51, 79, 0.8)',
+              boxShadow: '0 32px 80px rgba(23, 21, 38, 0.8)',
+            }}
+          >
+            {/* Top accent */}
+            <div className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-nix-lavender/40 to-transparent" />
+
+            {/* Mock room header */}
+            <div
+              className="flex items-center justify-between px-5 py-3"
+              style={{ borderBottom: '1px solid rgba(57, 51, 79, 0.6)', background: 'rgba(23, 21, 38, 0.5)' }}
+            >
+              <div className="flex items-center gap-3">
+                <div className="flex gap-1.5">
+                  <span className="w-2.5 h-2.5 rounded-full bg-rose-500/70" />
+                  <span className="w-2.5 h-2.5 rounded-full bg-amber-500/70" />
+                  <span className="w-2.5 h-2.5 rounded-full bg-emerald-500/70" />
+                </div>
+                <span className="text-xs font-mono text-nix-muted">Nix · Movie Night</span>
               </div>
-              <div className="absolute bottom-3 left-3 px-3 py-1.5 rounded-lg bg-slate-900/80 backdrop-blur-md text-white text-[11px] font-medium border border-slate-700/50">
-                Sarah Chen (Host)
+              <div className="flex items-center gap-2 text-[11px] text-nix-lavender">
+                <span className="w-1.5 h-1.5 rounded-full bg-nix-lavender animate-pulse" />
+                <span>4 in nook</span>
               </div>
             </div>
 
-            <div className="relative rounded-2xl bg-slate-950 border border-slate-800 overflow-hidden flex items-center justify-center">
-              <img
-                src="https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=800&auto=format&fit=crop&q=80"
-                alt="Rahul Sharma"
-                className="w-full h-full object-cover"
-              />
-              <div className="absolute bottom-3 left-3 px-3 py-1.5 rounded-lg bg-slate-900/80 backdrop-blur-md text-white text-[11px] font-medium border border-slate-700/50">
-                Rahul Sharma
-              </div>
+            {/* Mock participant grid */}
+            <div className="p-4 grid grid-cols-2 gap-3" style={{ minHeight: '200px' }}>
+              {[
+                { name: 'Mia', color: 'from-violet-600 to-indigo-700', initial: 'M', speaking: true },
+                { name: 'Jake', color: 'from-rose-500 to-pink-600', initial: 'J', speaking: false },
+                { name: 'Priya', color: 'from-emerald-500 to-teal-600', initial: 'P', speaking: false },
+                { name: 'You', color: 'from-amber-500 to-orange-600', initial: 'Y', speaking: false },
+              ].map((p, i) => (
+                <div
+                  key={i}
+                  className="relative rounded-xl flex items-center justify-center"
+                  style={{
+                    background: 'rgba(40, 35, 60, 0.8)',
+                    border: p.speaking ? '1px solid rgba(182, 161, 245, 0.5)' : '1px solid rgba(57, 51, 79, 0.6)',
+                    minHeight: '90px',
+                    boxShadow: p.speaking ? '0 0 12px rgba(182, 161, 245, 0.15)' : 'none',
+                  }}
+                >
+                  <div className={`w-12 h-12 rounded-full bg-gradient-to-br ${p.color} flex items-center justify-center text-white font-bold text-base`}>
+                    {p.initial}
+                  </div>
+                  <div
+                    className="absolute bottom-2 left-2 text-[10px] font-medium text-nix-muted px-2 py-0.5 rounded-md"
+                    style={{ background: 'rgba(23, 21, 38, 0.7)' }}
+                  >
+                    {p.name}
+                    {p.speaking && <span className="text-nix-lavender ml-1">♪</span>}
+                  </div>
+                  {p.speaking && (
+                    <div className="absolute top-2 right-2 w-2 h-2 rounded-full bg-nix-lavender animate-pulse" />
+                  )}
+                </div>
+              ))}
             </div>
 
-            <div className="relative rounded-2xl bg-slate-950 border border-slate-800 overflow-hidden flex items-center justify-center">
-              <img
-                src="https://images.unsplash.com/photo-1517841905240-472988babdf9?w=800&auto=format&fit=crop&q=80"
-                alt="Elena Rostova"
-                className="w-full h-full object-cover"
-              />
-              <div className="absolute bottom-3 left-3 px-3 py-1.5 rounded-lg bg-slate-900/80 backdrop-blur-md text-white text-[11px] font-medium border border-slate-700/50">
-                Elena Rostova
-              </div>
-            </div>
-
-            <div className="relative rounded-2xl bg-slate-950 border border-slate-800 overflow-hidden flex items-center justify-center">
-              <img
-                src="https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=800&auto=format&fit=crop&q=80"
-                alt="You"
-                className="w-full h-full object-cover scale-x-[-1]"
-              />
-              <div className="absolute bottom-3 left-3 px-3 py-1.5 rounded-lg bg-slate-900/80 backdrop-blur-md text-white text-[11px] font-medium border border-slate-700/50">
-                You (Alex Morgan)
+            {/* Mock controls bar */}
+            <div
+              className="px-5 py-3 flex items-center justify-center gap-3"
+              style={{ borderTop: '1px solid rgba(57, 51, 79, 0.6)', background: 'rgba(23, 21, 38, 0.5)' }}
+            >
+              {['Mic', 'Camera', 'Watch', 'Chat', '·'].map((label, i) => (
+                <div
+                  key={i}
+                  className="w-9 h-9 rounded-xl flex items-center justify-center text-[10px] font-medium"
+                  style={{
+                    background: i === 2 ? 'rgba(182, 161, 245, 0.2)' : 'rgba(52, 42, 84, 0.6)',
+                    border: i === 2 ? '1px solid rgba(182, 161, 245, 0.3)' : '1px solid rgba(57, 51, 79, 0.5)',
+                    color: i === 2 ? '#B6A1F5' : '#B9B2CD',
+                  }}
+                >
+                  {label}
+                </div>
+              ))}
+              <div
+                className="ml-4 px-4 py-2 rounded-xl text-[10px] font-semibold text-rose-400"
+                style={{ background: 'rgba(239, 68, 68, 0.1)', border: '1px solid rgba(239, 68, 68, 0.2)' }}
+              >
+                Leave
               </div>
             </div>
           </div>
-        </div>
+        </section>
 
-        {/* Feature Highlights */}
-        <div className="w-full max-w-6xl text-left pb-16">
-          <div className="text-center mb-12">
-            <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white tracking-tight">
-              Designed for effortless collaboration
+        {/* ── Features ── */}
+        <section className="relative z-10 px-5 pb-24 max-w-6xl mx-auto w-full">
+          <div className="text-center mb-14">
+            <h2 className="font-display font-bold text-3xl sm:text-4xl text-nix-text tracking-tight mb-3">
+              Everything you need,<br />
+              <span className="text-gradient-lavender">nothing you don't</span>
             </h2>
-            <p className="text-sm sm:text-base text-slate-500 dark:text-slate-400 mt-2">
-              Engineered with clean usability inspired by the best communication standards.
+            <p className="text-sm text-nix-muted max-w-md mx-auto">
+              Built for the moments that matter — hanging out, watching things, talking freely.
             </p>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
             {features.map((feat, idx) => {
               const Icon = feat.icon;
               return (
                 <div
                   key={idx}
-                  className="p-6 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm hover:border-slate-300 dark:hover:border-slate-700 hover:shadow-md transition-all group"
+                  className="group p-6 rounded-2xl border border-nix-border hover:border-nix-border-strong transition-all duration-300 cursor-default"
+                  style={{ background: 'linear-gradient(145deg, #28233C 0%, #231e38 100%)' }}
                 >
-                  <div className="w-12 h-12 rounded-2xl bg-brand-50 dark:bg-brand-500/10 text-brand-600 dark:text-brand-400 flex items-center justify-center mb-5 border border-brand-100 dark:border-brand-500/20 group-hover:scale-105 transition-transform">
-                    <Icon className="w-6 h-6" />
+                  <div
+                    className="w-10 h-10 rounded-xl flex items-center justify-center mb-4 text-nix-lavender transition-transform duration-300 group-hover:scale-110"
+                    style={{ background: 'rgba(182, 161, 245, 0.1)', border: '1px solid rgba(182, 161, 245, 0.15)' }}
+                  >
+                    <Icon className="w-5 h-5" />
                   </div>
-                  <h3 className="text-base font-bold text-slate-900 dark:text-slate-100 mb-2">{feat.title}</h3>
-                  <p className="text-sm text-slate-500 dark:text-slate-400 leading-relaxed">{feat.description}</p>
+                  <h3 className="text-sm font-bold text-nix-text mb-2 tracking-tight">{feat.title}</h3>
+                  <p className="text-xs text-nix-muted leading-relaxed">{feat.description}</p>
                 </div>
               );
             })}
           </div>
-        </div>
+        </section>
+
+        {/* ── CTA Banner ── */}
+        <section className="relative z-10 px-5 pb-24">
+          <div
+            className="max-w-3xl mx-auto rounded-3xl p-10 text-center relative overflow-hidden"
+            style={{
+              background: 'linear-gradient(135deg, rgba(137, 117, 201, 0.15) 0%, rgba(52, 42, 84, 0.4) 100%)',
+              border: '1px solid rgba(182, 161, 245, 0.2)',
+            }}
+          >
+            <div className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-nix-lavender/40 to-transparent" />
+            <h2 className="font-display font-bold text-2xl sm:text-3xl text-nix-text mb-3">
+              Your universe is waiting
+            </h2>
+            <p className="text-sm text-nix-muted mb-8 max-w-xs mx-auto">
+              Create a Nook, invite your people, and start building your corner of the internet.
+            </p>
+            <Button
+              size="lg"
+              variant="primary"
+              onClick={() => navigate('/register')}
+              icon={ArrowRight}
+              iconPosition="right"
+            >
+              Enter Nix
+            </Button>
+          </div>
+        </section>
       </main>
 
-      {/* Footer */}
-      <footer className="border-t border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950 py-8 transition-colors">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-500 dark:text-slate-400">
+      {/* ── Footer ── */}
+      <footer
+        className="relative z-10 py-6"
+        style={{ borderTop: '1px solid rgba(57, 51, 79, 0.4)' }}
+      >
+        <div className="max-w-6xl mx-auto px-5 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-nix-muted">
           <div className="flex items-center gap-2">
-            <div className="w-6 h-6 rounded-md bg-brand-600 text-white flex items-center justify-center">
-              <Video className="w-3.5 h-3.5" />
+            <div className="w-5 h-5 rounded-lg bg-nix-lavender-grad flex items-center justify-center text-nix-bg">
+              <NixLogoMark size={10} />
             </div>
-            <span className="font-bold text-slate-800 dark:text-slate-200">Nix</span>
-            <span className="text-slate-400 dark:text-slate-500">• Production Ready</span>
+            <span className="font-semibold text-nix-text/80">Nix</span>
+            <span className="text-nix-muted/40">· Digital Social Universe</span>
           </div>
-
-          <div className="flex items-center gap-6">
-            <Link to="/login" className="hover:text-slate-800 dark:hover:text-slate-200 transition-colors">
-              Sign In
-            </Link>
-            <Link to="/register" className="hover:text-slate-800 dark:hover:text-slate-200 transition-colors">
-              Register
-            </Link>
-            <Link to="/dashboard" className="hover:text-slate-800 dark:hover:text-slate-200 transition-colors">
-              Dashboard
-            </Link>
+          <div className="flex items-center gap-5">
+            <Link to="/login" className="hover:text-nix-lavender transition-colors">Sign In</Link>
+            <Link to="/register" className="hover:text-nix-lavender transition-colors">Register</Link>
+            <Link to="/dashboard" className="hover:text-nix-lavender transition-colors">Dashboard</Link>
           </div>
         </div>
       </footer>

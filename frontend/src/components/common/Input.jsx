@@ -1,7 +1,7 @@
 import React, { forwardRef } from 'react';
 
 /**
- * Reusable accessible Input component with label, error text, and icon support
+ * Nix Design System — Input
  */
 const Input = forwardRef(function Input(
   {
@@ -24,14 +24,14 @@ const Input = forwardRef(function Input(
   return (
     <div className={`w-full ${className}`}>
       {label && (
-        <label htmlFor={inputId} className="block text-xs font-semibold text-slate-900 dark:text-slate-200 mb-1.5">
+        <label htmlFor={inputId} className="block text-xs font-semibold text-nix-muted mb-2 tracking-wide">
           {label}
-          {required && <span className="text-rose-500 ml-0.5">*</span>}
+          {required && <span className="text-rose-400 ml-0.5">*</span>}
         </label>
       )}
-      <div className="relative rounded-xl">
+      <div className="relative">
         {Icon && (
-          <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400 dark:text-slate-500">
+          <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-nix-violet/70">
             <Icon className="w-4 h-4" aria-hidden="true" />
           </div>
         )}
@@ -42,13 +42,22 @@ const Input = forwardRef(function Input(
           required={required}
           aria-invalid={!!error}
           aria-describedby={error ? `${inputId}-error` : helperText ? `${inputId}-helper` : undefined}
-          className={`w-full rounded-xl border bg-white hover:bg-slate-50 dark:bg-[#181A22] dark:hover:bg-[#1c1f28] px-3.5 py-2.5 text-sm text-slate-900 dark:text-slate-100 placeholder-slate-400 dark:placeholder-slate-500 transition-colors focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-brand-500 focus:bg-white dark:focus:bg-[#181A22] disabled:bg-slate-50 disabled:text-slate-500 ${
-            Icon ? 'pl-10' : ''
-          } ${endAdornment ? 'pr-11' : ''} ${
-            error
-              ? 'border-rose-300 text-rose-900 focus:border-rose-500 focus:ring-rose-500 dark:border-rose-500/50 dark:text-rose-400'
-              : 'border-slate-300 dark:border-slate-700 hover:border-slate-400 dark:hover:border-slate-600'
-          } ${inputClassName}`}
+          className={`
+            w-full rounded-xl border bg-nix-surface text-nix-text placeholder-nix-muted/60
+            px-3.5 py-3 text-sm
+            transition-all duration-200
+            focus:outline-none focus:ring-2 focus:ring-nix-lavender/40 focus:border-nix-lavender/60
+            focus:bg-nix-deep
+            disabled:opacity-50 disabled:cursor-not-allowed
+            ${Icon ? 'pl-10' : ''}
+            ${endAdornment ? 'pr-14' : ''}
+            ${
+              error
+                ? 'border-rose-500/50 focus:border-rose-400 focus:ring-rose-400/30'
+                : 'border-nix-border hover:border-nix-border-strong'
+            }
+            ${inputClassName}
+          `}
           {...props}
         />
         {endAdornment && (
@@ -58,12 +67,13 @@ const Input = forwardRef(function Input(
         )}
       </div>
       {error && (
-        <p id={`${inputId}-error`} className="mt-1 text-xs text-rose-600 dark:text-rose-400 font-medium">
+        <p id={`${inputId}-error`} className="mt-1.5 text-xs text-rose-400 flex items-center gap-1">
+          <span className="w-1 h-1 rounded-full bg-rose-400 inline-block" />
           {error}
         </p>
       )}
       {!error && helperText && (
-        <p id={`${inputId}-helper`} className="mt-1 text-xs text-slate-500">
+        <p id={`${inputId}-helper`} className="mt-1.5 text-xs text-nix-muted">
           {helperText}
         </p>
       )}

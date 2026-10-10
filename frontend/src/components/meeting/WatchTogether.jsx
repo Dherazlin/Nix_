@@ -420,28 +420,28 @@ export default function WatchTogether({
   const youtubeVideoId = playerType === 'youtube' ? extractYouTubeId(activeUrl) : null;
 
   return (
-    <div className="absolute inset-0 z-40 bg-slate-950/95 backdrop-blur-md flex flex-col overflow-hidden text-slate-100 select-none">
+    <div className="absolute inset-0 z-40 flex flex-col overflow-hidden select-none" style={{ background: 'rgba(13, 12, 22, 0.97)', backdropFilter: 'blur(20px)', color: '#F8F3FF' }}>
       {/* Top Header Bar */}
-      <div className="h-14 border-b border-slate-800 px-4 sm:px-6 flex items-center justify-between shrink-0 bg-slate-900/80">
+      <div className="h-14 px-4 sm:px-6 flex items-center justify-between shrink-0" style={{ background: 'rgba(23, 21, 38, 0.9)', borderBottom: '1px solid rgba(57, 51, 79, 0.6)' }}>
         <div className="flex items-center gap-3">
-          <div className="p-2 rounded-xl bg-brand-500/10 border border-brand-500/20 text-brand-400">
+          <div className="p-2 rounded-xl" style={{ background: 'rgba(182, 161, 245, 0.1)', border: '1px solid rgba(182, 161, 245, 0.2)', color: '#B6A1F5' }}>
             <Tv className="w-4 h-4" />
           </div>
           <div>
             <div className="flex items-center gap-2">
-              <h2 className="text-sm font-bold tracking-tight">Watch Together</h2>
-              <span className="text-[10px] font-semibold uppercase px-2 py-0.5 rounded-full bg-emerald-500/10 border border-emerald-500/20 text-emerald-400">
+              <h2 className="text-sm font-bold tracking-tight" style={{ color: '#F8F3FF' }}>Watch Together</h2>
+              <span className="text-[10px] font-semibold uppercase px-2 py-0.5 rounded-full" style={{ background: 'rgba(110, 231, 183, 0.1)', border: '1px solid rgba(110, 231, 183, 0.2)', color: '#6ee7b7' }}>
                 Synchronized
               </span>
             </div>
-            <p className="text-[11px] text-slate-400">
-              Voice chat remains active while enjoying synchronized media with Nook members.
+            <p className="text-[11px]" style={{ color: '#B9B2CD' }}>
+              Voice chat remains active while watching synchronized media with Nook members.
             </p>
           </div>
         </div>
 
         <div className="flex items-center gap-3">
-          <div className="hidden sm:flex items-center gap-1.5 text-xs text-slate-400 bg-slate-800/60 px-3 py-1.5 rounded-xl border border-slate-700/60">
+          <div className="hidden sm:flex items-center gap-1.5 text-xs px-3 py-1.5 rounded-xl" style={{ background: 'rgba(52, 42, 84, 0.6)', border: '1px solid rgba(57, 51, 79, 0.6)', color: '#B9B2CD' }}>
             <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
             <span>{participants.length} connected</span>
           </div>

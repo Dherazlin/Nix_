@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Video, Clock, Copy, Check, Users, ArrowRight, UserCheck } from 'lucide-react';
+import { Video, Clock, Copy, Check, Users, ArrowRight, UserCheck, Radio } from 'lucide-react';
 import Avatar from '../common/Avatar';
 import Badge from '../common/Badge';
 import Button from '../common/Button';
@@ -31,95 +31,105 @@ export default function MeetingCard({ meeting, isRecent = false }) {
 
   const handleJoin = () => {
     navigate(`/meeting/${roomId}`, {
-      state: {
-        title: meeting.title,
-        category: meeting.category,
-      },
+      state: { title: meeting.title, category: meeting.category },
     });
   };
 
-  // Extract participant avatars
   const participantList = (meeting.participants || []).map((p) => {
     if (p.user && typeof p.user === 'object') {
       return {
         name: p.user.name,
         avatar: p.user.avatar,
         initials: p.user.name
-          ? p.user.name
-              .split(' ')
-              .map((n) => n[0])
-              .slice(0, 2)
-              .join('')
-              .toUpperCase()
+          ? p.user.name.split(' ').map((n) => n[0]).slice(0, 2).join('').toUpperCase()
           : 'U',
       };
     }
-    return {
-      name: p.name || 'Participant',
-      avatar: p.avatar,
-      initials: p.initials || 'U',
-    };
+    return { name: p.name || 'Participant', avatar: p.avatar, initials: p.initials || 'U' };
   });
 
   return (
-    <div className="bg-white rounded-2xl border border-slate-200/90 shadow-subtle hover:shadow-card hover:border-slate-300 transition-all duration-200 p-5 flex flex-col justify-between group">
-      <div>
-        {/* Top badges */}
-        <div className="flex items-center justify-between gap-2 mb-3">
-          <Badge
-            variant={isLive ? 'danger' : 'brand'}
-            size="sm"
-            className={isLive ? 'animate-pulse font-semibold' : ''}
-          >
-            {isLive ? '● Live Now' : meeting.category || 'Meeting'}
-          </Badge>
+    <div
+      className="group rounded-2xl border transition-all duration-200 flex flex-col justify-between relative overflow-hidden cursor-pointer"
+      onClick={handleJoin}
+      role="button"
+      tabIndex={0}
+      onKeyDown={(e) => e.key === 'Enter' && handleJoin()}
+      style={{
+        background: 'linear-gradient(145deg, #28233C 0%, #231e38 100%)',
+        border: isLive ? '1px solid rgba(182, 161, 245, 0.25)' : '1px solid rgba(57, 51, 79, 0.7)',
+        boxShadow: isLive ? '0 0 20px rgba(182, 161, 245, 0.06)' : 'none',
+      }}
+    >
+      {/* Hover accent line */}
+      <div
+        className="absolute inset-x-0 top-0 h-px opacity-0 group-hover:opacity-100 transition-opacity"
+        style={{ background: 'linear-gradient(90deg, transparent, rgba(182, 161, 245, 0.4), transparent)' }}
+      />
+
+      <div className="p-4">
+        {/* Top row */}
+        <div className="flex items-start justify-between gap-2 mb-3">
+          <div className="flex items-center gap-2">
+            {isLive ? (
+              <Badge variant="danger" size="sm">
+                <Radio className="w-2.5 h-2.5" />
+                Live
+              </Badge>
+            ) : (
+              <Badge variant="default" size="sm">
+                {meeting.category || 'Nook'}
+              </Badge>
+            )}
+          </div>
 
           <button
             type="button"
             onClick={handleCopyLink}
-            className="inline-flex items-center gap-1 text-[11px] font-mono text-slate-500 hover:text-brand-600 bg-slate-50 hover:bg-brand-50 border border-slate-200 hover:border-brand-200 rounded-lg px-2 py-0.5 transition-colors"
-            title="Copy meeting link"
-            aria-label={`Copy meeting link for ${meeting.title}`}
+            className="flex items-center gap-1 text-[10px] font-mono text-nix-muted hover:text-nix-lavender transition-colors px-2 py-1 rounded-lg hover:bg-nix-lavender/10"
+            title="Copy invite link"
+            aria-label={`Copy link for ${meeting.title}`}
           >
-            {copied ? <Check className="w-3 h-3 text-emerald-600" /> : <Copy className="w-3 h-3" />}
+            {copied ? <Check className="w-3 h-3 text-emerald-400" /> : <Copy className="w-3 h-3" />}
             <span>{roomId}</span>
           </button>
         </div>
 
-        {/* Title & Description */}
-        <h4 className="text-sm font-bold text-slate-900 group-hover:text-brand-600 transition-colors line-clamp-1 mb-1">
-          {meeting.title}
+        {/* Title */}
+        <h4 className="text-sm font-bold text-nix-text group-hover:text-nix-lavender transition-colors line-clamp-1 mb-1 tracking-tight">
+          {meeting.title || 'Untitled Nook'}
         </h4>
         {meeting.description && (
-          <p className="text-xs text-slate-500 line-clamp-2 leading-relaxed mb-3">
+          <p className="text-xs text-nix-muted line-clamp-2 leading-relaxed mb-3">
             {meeting.description}
           </p>
         )}
 
-        {/* Host Info & Time metadata */}
-        <div className="space-y-1.5 text-xs text-slate-500 mb-4 mt-2">
+        {/* Meta */}
+        <div className="space-y-1.5 text-[11px] text-nix-muted">
           {hostName && (
-            <div className="flex items-center gap-1.5 text-[11px] text-slate-600 font-medium">
-              <UserCheck className="w-3.5 h-3.5 text-brand-600 shrink-0" />
-              <span>Host: <strong className="text-slate-800">{hostName}</strong></span>
+            <div className="flex items-center gap-1.5">
+              <UserCheck className="w-3 h-3 text-nix-violet/70 shrink-0" />
+              <span>
+                Host: <span className="text-nix-text/80 font-medium">{hostName}</span>
+              </span>
             </div>
           )}
-          <div className="flex items-center gap-4">
-            <div className="flex items-center gap-1.5 text-[11px]">
-              <Clock className="w-3.5 h-3.5 text-slate-400" />
-              <span>{formattedTime}</span>
-            </div>
-            {meeting.duration && (
-              <span className="text-slate-400 text-[11px]">({meeting.duration})</span>
-            )}
+          <div className="flex items-center gap-1.5">
+            <Clock className="w-3 h-3 text-nix-muted/60 shrink-0" />
+            <span>{formattedTime}</span>
+            {meeting.duration && <span className="text-nix-muted/50">· {meeting.duration}</span>}
           </div>
         </div>
       </div>
 
-      {/* Footer: Participants & Join Action */}
-      <div className="pt-4 border-t border-slate-100 flex items-center justify-between gap-3">
-        {/* Avatar Stack */}
-        <div className="flex items-center -space-x-2 overflow-hidden">
+      {/* Footer */}
+      <div
+        className="px-4 py-3 flex items-center justify-between gap-3"
+        style={{ borderTop: '1px solid rgba(57, 51, 79, 0.5)' }}
+      >
+        {/* Participant avatars */}
+        <div className="flex items-center -space-x-1.5">
           {participantList.slice(0, 4).map((p, idx) => (
             <Avatar
               key={idx}
@@ -127,34 +137,36 @@ export default function MeetingCard({ meeting, isRecent = false }) {
               name={p.name}
               initials={p.initials}
               size="xs"
-              className="ring-2 ring-white"
+              className="ring-1 ring-nix-bg"
             />
           ))}
           {participantList.length > 4 && (
-            <div className="w-6 h-6 rounded-full bg-slate-100 text-slate-600 text-[10px] font-bold flex items-center justify-center ring-2 ring-white">
+            <div
+              className="w-6 h-6 rounded-full flex items-center justify-center text-[9px] font-bold text-nix-muted ring-1 ring-nix-bg"
+              style={{ background: '#342A54' }}
+            >
               +{participantList.length - 4}
             </div>
           )}
           {(participantList.length > 0 || meeting.participantsCount) && (
-            <div className="flex items-center gap-1 text-xs text-slate-500 pl-2">
-              <Users className="w-3.5 h-3.5 text-slate-400" />
-              <span>{participantList.length || meeting.participantsCount} attended</span>
+            <div className="flex items-center gap-1 text-[11px] text-nix-muted pl-2">
+              <Users className="w-3 h-3" />
+              <span>{participantList.length || meeting.participantsCount}</span>
             </div>
           )}
         </div>
 
-        {/* Join button */}
+        {/* CTA */}
         <Button
-          variant={isLive ? 'primary' : 'secondary'}
+          variant={isLive ? 'primary' : 'lavender'}
           size="sm"
-          onClick={handleJoin}
-          icon={isLive ? Video : isRecent ? ArrowRight : Video}
+          onClick={(e) => { e.stopPropagation(); handleJoin(); }}
+          icon={isLive ? Video : ArrowRight}
           iconPosition="right"
         >
-          {isLive ? 'Join Now' : isRecent ? 'Rejoin' : 'Join'}
+          {isLive ? 'Join' : isRecent ? 'Rejoin' : 'Enter'}
         </Button>
       </div>
     </div>
   );
 }
-

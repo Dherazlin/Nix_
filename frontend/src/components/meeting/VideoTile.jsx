@@ -3,37 +3,26 @@ import { Mic, MicOff, VideoOff, Crown, WifiOff, Loader2 } from 'lucide-react';
 import Avatar from '../common/Avatar';
 
 /**
- * VideoTile — renders one participant's video, audio, and status overlays.
+ * Nix VideoTile — renders one participant's video, audio, and status overlays.
  *
  * Audio fix (Phase 1):
  *   A hidden <audio> element always handles remote audio independently of camera state.
- *   This prevents audio from being silenced when the remote camera is off.
  *
  * srcObject fix (Phase 1):
- *   We use a ref-callback pattern (`ref={(el) => { if (el && el.srcObject !== stream) el.srcObject = stream; }}`)
- *   so the DOM element receives the stream on mount and on every distinct stream reference change,
- *   even if React's reference-equality check would normally skip the effect.
+ *   Ref-callback pattern assigns stream on every mount and distinct stream reference change.
  */
-export default function VideoTile({
-  participant,
-  stream,
-  peerState = 'connected',
-  isSelf = false,
-}) {
+export default function VideoTile({ participant, stream, peerState = 'connected', isSelf = false }) {
   const { name, avatar, initials, isHost, isMicOn, isCameraOn, isSpeaking } = participant;
 
-  // Dedicated audio element ref — always mounted, never conditional, so remote audio is never cut off
   const audioRef = useRef(null);
 
-  // Attach remote audio stream to the <audio> element whenever the stream changes
   useEffect(() => {
     const el = audioRef.current;
     if (!el || isSelf) return;
     if (stream && el.srcObject !== stream) {
       el.srcObject = stream;
       el.play().catch((err) => {
-        // Autoplay policy may block — this is fine; user interaction will unblock it
-        console.warn('[VideoTile] audio.play() blocked by autoplay policy:', err.name);
+        console.warn('[VideoTile] audio.play() blocked:', err.name);
       });
     } else if (!stream) {
       el.srcObject = null;
@@ -47,43 +36,39 @@ export default function VideoTile({
       isCameraOn
   );
 
-  /**
-   * Ref callback for the <video> element.
-   * Guarantees srcObject is assigned on every mount and on every distinct stream reference,
-   * even when React's shallow-equality check would skip a useEffect.
-   */
   const videoRefCallback = useCallback(
     (el) => {
       if (!el) return;
-      if (el.srcObject !== stream) {
-        el.srcObject = stream || null;
-      }
+      if (el.srcObject !== stream) el.srcObject = stream || null;
     },
     [stream]
   );
 
+  const displayName = isSelf
+    ? name?.endsWith('(You)') ? name : `${name} (You)`
+    : name?.replace(/\s*\(You\)$/, '') || 'Participant';
+
   return (
     <div
-      className={`relative w-full h-full min-h-[200px] sm:min-h-[260px] md:min-h-[300px] rounded-2xl overflow-hidden bg-slate-100 dark:bg-slate-900 border transition-all duration-200 flex items-center justify-center select-none shadow-md ${
-        isSpeaking
-          ? 'border-brand-500 ring-2 ring-brand-500/50 shadow-brand-500/10'
-          : 'border-slate-200 dark:border-slate-800/90 hover:border-slate-300 dark:hover:border-slate-700'
-      }`}
+      className={`relative w-full h-full min-h-[200px] sm:min-h-[260px] md:min-h-[300px] rounded-2xl overflow-hidden flex items-center justify-center select-none transition-all duration-200`}
+      style={{
+        background: '#11101c',
+        border: isSpeaking
+          ? '1px solid rgba(182, 161, 245, 0.5)'
+          : '1px solid rgba(57, 51, 79, 0.7)',
+        boxShadow: isSpeaking
+          ? '0 0 20px rgba(182, 161, 245, 0.12)'
+          : 'none',
+      }}
     >
-      {/* Hidden audio element — always mounted for remote participants so audio works when camera is off */}
+      {/* Hidden audio for remote participants */}
       {!isSelf && (
-        <audio
-          ref={audioRef}
-          autoPlay
-          playsInline
-          className="hidden"
-          aria-hidden="true"
-        />
+        <audio ref={audioRef} autoPlay playsInline className="hidden" aria-hidden="true" />
       )}
 
-      {/* Video / Camera Feed Element */}
+      {/* Video / Camera Feed */}
       {isCameraOn ? (
-        <div className="relative w-full h-full flex items-center justify-center bg-slate-200 dark:bg-slate-950">
+        <div className="relative w-full h-full flex items-center justify-center" style={{ background: '#0a0916' }}>
           {hasVideoStream ? (
             <video
               ref={videoRefCallback}
@@ -96,93 +81,97 @@ export default function VideoTile({
             <img
               src={avatar}
               alt={name}
-              className="w-full h-full object-cover opacity-90 transition-transform duration-300"
+              className="w-full h-full object-cover opacity-90"
             />
           ) : (
-            <div className="w-full h-full flex items-center justify-center bg-gradient-to-br from-slate-100 to-slate-200 dark:from-slate-900 dark:to-slate-950">
-              <Avatar
-                name={name}
-                initials={initials}
-                size="2xl"
-                isSpeaking={isSpeaking}
-                className="shadow-xl ring-4 ring-white dark:ring-slate-800"
-              />
+            <div className="w-full h-full flex items-center justify-center" style={{ background: 'linear-gradient(145deg, #1f1a30, #171526)' }}>
+              <Avatar name={name} initials={initials} size="2xl" isSpeaking={isSpeaking} />
             </div>
           )}
-          {/* Subtle vignette */}
-          <div className="absolute inset-0 bg-gradient-to-t from-slate-950/20 dark:from-slate-950/80 via-transparent to-transparent dark:to-slate-950/30 pointer-events-none" />
+          {/* Vignette */}
+          <div
+            className="absolute inset-0 pointer-events-none"
+            style={{ background: 'linear-gradient(to top, rgba(10, 9, 22, 0.7) 0%, transparent 40%, rgba(10, 9, 22, 0.2) 100%)' }}
+          />
         </div>
       ) : (
-        /* Camera Off Placeholder Avatar */
-        <div className="flex flex-col items-center justify-center p-6 text-center animate-in fade-in duration-200">
+        /* Camera Off */
+        <div className="flex flex-col items-center justify-center p-6 text-center animate-fade-in">
           <div className="relative mb-3">
-            <Avatar
-              name={name}
-              initials={initials}
-              size="2xl"
-              isSpeaking={isSpeaking}
-              className="shadow-lg ring-4 ring-white dark:ring-slate-800"
-            />
-            <div className="absolute -bottom-1 -right-1 p-1.5 rounded-full bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-500 dark:text-slate-400 shadow-sm">
-              <VideoOff className="w-3.5 h-3.5" />
+            <Avatar name={name} initials={initials} size="2xl" isSpeaking={isSpeaking} />
+            <div
+              className="absolute -bottom-1 -right-1 p-1 rounded-full"
+              style={{ background: 'rgba(239, 68, 68, 0.15)', border: '1px solid rgba(239, 68, 68, 0.25)', color: '#f87171' }}
+            >
+              <VideoOff className="w-3 h-3" />
             </div>
           </div>
-          <p className="text-xs font-medium text-slate-500 dark:text-slate-400">Camera turned off</p>
+          <p className="text-[11px] text-nix-muted">Camera off</p>
         </div>
       )}
 
-      {/* Speaking Pulse Badge */}
+      {/* Speaking badge */}
       {isSpeaking && (
-        <div className="absolute top-3 left-3 z-10 flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-500/90 text-white text-[10px] font-semibold tracking-wide backdrop-blur-xs shadow-sm animate-pulse">
-          <span className="w-1.5 h-1.5 rounded-full bg-white" />
-          <span>Speaking</span>
+        <div
+          className="absolute top-3 left-3 z-10 flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-semibold animate-pulse"
+          style={{ background: 'rgba(182, 161, 245, 0.2)', border: '1px solid rgba(182, 161, 245, 0.35)', color: '#B6A1F5' }}
+        >
+          <span className="w-1.5 h-1.5 rounded-full bg-nix-lavender" />
+          Speaking
         </div>
       )}
 
-      {/* Connection State Badge (if not self and not fully connected) */}
+      {/* Connection state */}
       {!isSelf && (peerState === 'failed' || peerState === 'disconnected') && (
-        <div className="absolute top-3 left-3 z-10 flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-rose-500/90 text-white text-[10px] font-medium backdrop-blur-xs shadow-sm">
+        <div
+          className="absolute top-3 left-3 z-10 flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-medium"
+          style={{ background: 'rgba(239, 68, 68, 0.2)', border: '1px solid rgba(239, 68, 68, 0.3)', color: '#f87171' }}
+        >
           <WifiOff className="w-3 h-3" />
-          <span>Connection lost</span>
+          Disconnected
         </div>
       )}
 
       {!isSelf && (peerState === 'connecting' || peerState === 'reconnecting') && (
-        <div className="absolute top-3 left-3 z-10 flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-amber-500/80 text-white text-[10px] font-medium backdrop-blur-xs shadow-sm">
+        <div
+          className="absolute top-3 left-3 z-10 flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-medium"
+          style={{ background: 'rgba(251, 191, 36, 0.15)', border: '1px solid rgba(251, 191, 36, 0.25)', color: '#fcd34d' }}
+        >
           <Loader2 className="w-3 h-3 animate-spin" />
-          <span>{peerState === 'reconnecting' ? 'Reconnecting...' : 'Connecting...'}</span>
+          {peerState === 'reconnecting' ? 'Reconnecting…' : 'Connecting…'}
         </div>
       )}
 
-      {/* Top Right Controls / Host Tag */}
-      <div className="absolute top-3 right-3 z-10 flex items-center gap-1.5">
-        {isHost && (
-          <div className="flex items-center gap-1 px-2 py-0.5 rounded-md bg-amber-50 dark:bg-amber-500/20 border border-amber-200 dark:border-amber-500/30 text-amber-600 dark:text-amber-300 text-[10px] font-semibold backdrop-blur-xs">
+      {/* Host badge */}
+      {isHost && (
+        <div className="absolute top-3 right-3 z-10">
+          <div
+            className="flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-semibold"
+            style={{ background: 'rgba(251, 191, 36, 0.15)', border: '1px solid rgba(251, 191, 36, 0.25)', color: '#fcd34d' }}
+          >
             <Crown className="w-3 h-3" />
-            <span>Host</span>
+            Host
           </div>
-        )}
-      </div>
+        </div>
+      )}
 
-      {/* Bottom Info Bar: Name + Mic Status */}
+      {/* Bottom info bar */}
       <div className="absolute bottom-3 left-3 right-3 z-10 flex items-center justify-between pointer-events-none">
-        <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-white/90 dark:bg-slate-950/80 backdrop-blur-md border border-slate-200 dark:border-slate-800 text-slate-800 dark:text-white text-xs font-medium shadow-sm max-w-[85%]">
-          <span className="truncate">
-            {isSelf
-              ? name.endsWith('(You)')
-                ? name
-                : `${name} (You)`
-              : name.replace(/\s*\(You\)$/, '')}
-          </span>
+        <div
+          className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-medium backdrop-blur-md max-w-[85%]"
+          style={{ background: 'rgba(23, 21, 38, 0.8)', border: '1px solid rgba(57, 51, 79, 0.6)', color: '#F8F3FF' }}
+        >
+          <span className="truncate">{displayName}</span>
         </div>
 
         <div
-          className={`p-1.5 rounded-lg backdrop-blur-md border shadow-sm ${
-            isMicOn
-              ? 'bg-white/90 dark:bg-slate-950/80 border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-300'
-              : 'bg-rose-50 dark:bg-rose-500/90 border-rose-200 dark:border-rose-600 text-rose-600 dark:text-white'
-          }`}
-          title={isMicOn ? 'Microphone on' : 'Microphone muted'}
+          className="p-1.5 rounded-lg backdrop-blur-md"
+          style={{
+            background: isMicOn ? 'rgba(23, 21, 38, 0.75)' : 'rgba(239, 68, 68, 0.2)',
+            border: isMicOn ? '1px solid rgba(57, 51, 79, 0.5)' : '1px solid rgba(239, 68, 68, 0.3)',
+            color: isMicOn ? '#B9B2CD' : '#f87171',
+          }}
+          title={isMicOn ? 'Mic on' : 'Muted'}
         >
           {isMicOn ? <Mic className="w-3.5 h-3.5" /> : <MicOff className="w-3.5 h-3.5" />}
         </div>
